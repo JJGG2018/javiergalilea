@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'capi_club_sorteo_v1';
+  const STORAGE_KEY = 'capi_club_sorteo_v2';
   const BALL_STRIDE = 7;
 
   // Paleta de bolas tipo bingo con inspiración náutica (5 grupos de color)
@@ -19,49 +19,48 @@
     { hi: '#6ee7b7', mid: '#10b981', lo: '#065f46', css: 'ball-c4' }  // Esmeralda Mar
   ];
 
-  // Configuración inicial por defecto para Capi Club
+  // Configuración oficial por defecto para la Cena de Navidad 2026 de Capi Club
   function createDefaultState() {
     return {
       clubTitle: 'Capi Club · Club Náutico',
-      clubSubtitle: 'Gran Sorteo de Socios',
-      drawOrder: 'bottom-up', // 'bottom-up' (5.º -> 1.º) | 'top-down' (1.º -> 5.º)
+      clubSubtitle: 'Cena Navidad 2026 · Sorteo Regalos Náuticos',
+      dinnerGuests: 60, // Comensales asistentes a la cena (1 bola por asistente)
+      drawOrder: 'bottom-up', // 'bottom-up' (4.º -> 1.º, más suspense) | 'top-down'
       spinDurationMs: 4200,
       soundEnabled: true,
       voiceEnabled: false,
       poolMode: 'range', // 'range' | 'list'
       rangeMin: 1,
-      rangeMax: 90,
+      rangeMax: 60, // Bolas del 1 al N comensales
       excludedText: '',
       participantsText: '',
       prizes: [
         {
           id: 'p1',
-          title: 'Travesía Privada en Velero',
-          desc: 'Salida de media jornada con patrón para 4 personas',
+          title: 'Davis Anemómetro Turbo-Meter',
+          desc: 'Mide la velocidad del viento con precisión marina',
+          image: 'assets/premio-anemometro.jpg',
           winner: null
         },
         {
           id: 'p2',
-          title: 'Cena Marinera para Dos',
-          desc: 'Menú degustación en el restaurante del Capi Club',
+          title: 'Leatherman Sidekick Inox',
+          desc: 'Herramienta multifunción de acero inoxidable con alicates y navaja',
+          image: 'assets/premio-leatherman.jpg',
           winner: null
         },
         {
           id: 'p3',
-          title: 'Chaqueta Náutica Oficial Capi Club',
-          desc: 'Cortavientos impermeable edición limitada del club',
+          title: 'Davis Navaja Multiusos Deluxe',
+          desc: 'Navaja marinera multiusos, punzón desmanillador y rigging knife',
+          image: 'assets/premio-navaja-davis.jpg',
           winner: null
         },
         {
           id: 'p4',
-          title: 'Bautismo de Vela o Paddle Surf',
-          desc: 'Sesión guiada con instructor en nuestra bahía',
-          winner: null
-        },
-        {
-          id: 'p5',
-          title: 'Pack Regalo Náutico Capi Club',
-          desc: 'Gorra oficial, toalla náutica y bolsa estanca',
+          title: 'KeyUnity KK06 Mini EDC',
+          desc: 'Navaja de bolsillo, plegable de titanio con orificio para llavero náutico',
+          image: 'assets/premio-navaja-keyunity.jpg',
           winner: null
         }
       ],
@@ -105,12 +104,18 @@
 
   // Referencias DOM principales
   const topRemaining = document.getElementById('topRemaining');
+  const topAttendeesPill = document.getElementById('topAttendeesPill');
+  const topAttendeesCount = document.getElementById('topAttendeesCount');
   const wasmSizeLabel = document.getElementById('wasmSizeLabel');
   const clubTitleDisplay = document.getElementById('clubTitleDisplay');
   const clubSubtitleDisplay = document.getElementById('clubSubtitleDisplay');
+  const stageAttendeesWidget = document.getElementById('stageAttendeesWidget');
+  const stageAttendeesCount = document.getElementById('stageAttendeesCount');
   const stageRemainingCount = document.getElementById('stageRemainingCount');
   const stagePrizeProgress = document.getElementById('stagePrizeProgress');
   const activePrizeBanner = document.getElementById('activePrizeBanner');
+  const activePrizeThumbBox = document.getElementById('activePrizeThumbBox');
+  const activePrizePhoto = document.getElementById('activePrizePhoto');
   const activePrizeRank = document.getElementById('activePrizeRank');
   const activePrizeState = document.getElementById('activePrizeState');
   const activePrizeTitle = document.getElementById('activePrizeTitle');
@@ -124,6 +129,8 @@
   // Reveal Spotlight DOM
   const revealOverlay = document.getElementById('revealOverlay');
   const revealEyebrow = document.getElementById('revealEyebrow');
+  const revealPrizePhotoBox = document.getElementById('revealPrizePhotoBox');
+  const revealPrizePhoto = document.getElementById('revealPrizePhoto');
   const revealPrizeName = document.getElementById('revealPrizeName');
   const revealBall3d = document.getElementById('revealBall3d');
   const revealBallNumber = document.getElementById('revealBallNumber');
@@ -147,6 +154,11 @@
   const inputClubSubtitle = document.getElementById('inputClubSubtitle');
   const prizesEditorList = document.getElementById('prizesEditorList');
   const editorPrizeCount = document.getElementById('editorPrizeCount');
+  const inputDinnerGuests = document.getElementById('inputDinnerGuests');
+  const btnGuestsMinus5 = document.getElementById('btnGuestsMinus5');
+  const btnGuestsMinus1 = document.getElementById('btnGuestsMinus1');
+  const btnGuestsPlus1 = document.getElementById('btnGuestsPlus1');
+  const btnGuestsPlus5 = document.getElementById('btnGuestsPlus5');
   const inputRangeMin = document.getElementById('inputRangeMin');
   const inputRangeMax = document.getElementById('inputRangeMax');
   const inputExcluded = document.getElementById('inputExcluded');
@@ -475,12 +487,16 @@
   // ================================================================
   function renderAllUI() {
     clubTitleDisplay.textContent = state.clubTitle || 'Capi Club · Club Náutico';
-    clubSubtitleDisplay.textContent = state.clubSubtitle || 'Gran Sorteo de Socios';
+    clubSubtitleDisplay.textContent = state.clubSubtitle || 'Cena Navidad 2026 · Sorteo Regalos Náuticos';
 
     const rem = getRemainingCount();
     const total = poolItems.length;
     topRemaining.textContent = `${rem}/${total}`;
     stageRemainingCount.textContent = String(rem);
+
+    const attendees = state.dinnerGuests || state.rangeMax || total;
+    if (topAttendeesCount) topAttendeesCount.textContent = String(attendees);
+    if (stageAttendeesCount) stageAttendeesCount.textContent = String(attendees);
 
     const wonCount = state.prizes.filter((p) => Boolean(p.winner)).length;
     stagePrizeProgress.textContent = `${wonCount} / ${state.prizes.length}`;
@@ -498,6 +514,7 @@
       activePrizeState.textContent = `${wonCount} DE ${state.prizes.length} PREMIOS ENTREGADOS`;
       activePrizeTitle.textContent = '¡Enhorabuena a todos los ganadores!';
       activePrizeDesc.textContent = 'Pulsa en «Ver Cuadro de Honor» para proyectar el resumen oficial o selecciona un premio para re-sortear.';
+      if (activePrizeThumbBox) activePrizeThumbBox.style.display = 'none';
     } else if (currentPrize) {
       activePrizeBanner.classList.remove('completed');
       const rankNum = activePrizeIndex + 1;
@@ -507,6 +524,15 @@
         : 'EN JUEGO AHORA';
       activePrizeTitle.textContent = currentPrize.title;
       activePrizeDesc.textContent = currentPrize.desc || 'Sorteo oficial con bombo digital Capi Club';
+
+      if (activePrizeThumbBox && activePrizePhoto) {
+        if (currentPrize.image) {
+          activePrizePhoto.src = currentPrize.image;
+          activePrizeThumbBox.style.display = 'block';
+        } else {
+          activePrizeThumbBox.style.display = 'none';
+        }
+      }
     }
 
     // Botón principal de giro
@@ -554,8 +580,13 @@
         ? `<div class="prize-winner-sub">★ ${escapeHtml(prize.winner.name)}</div>`
         : `<div class="prize-info-sub">${escapeHtml(prize.desc || (isWon ? `Bola #${prize.winner.number}` : 'Listo para sortear'))}</div>`;
 
+      const thumbHtml = prize.image
+        ? `<img src="${escapeHtml(prize.image)}" alt="${escapeHtml(prize.title)}" class="prize-card-thumb">`
+        : `<div class="prize-card-thumb-placeholder" title="Regalo Náutico">🎁</div>`;
+
       card.innerHTML = `
         <div class="prize-rank-badge${rankClass}">${rank}.º</div>
+        ${thumbHtml}
         <div class="prize-info">
           <div class="prize-info-title">${escapeHtml(prize.title)}</div>
           ${subLine}
@@ -773,6 +804,15 @@
       ? '¡GRAN GANADOR DEL 1.º PREMIO!'
       : `¡GANADOR DEL ${rankNum}.º PREMIO!`;
     revealPrizeName.textContent = prize.title;
+
+    if (revealPrizePhotoBox && revealPrizePhoto) {
+      if (prize.image) {
+        revealPrizePhoto.src = prize.image;
+        revealPrizePhotoBox.style.display = 'block';
+      } else {
+        revealPrizePhotoBox.style.display = 'none';
+      }
+    }
 
     const theme = BALL_THEMES[item.colorIdx % BALL_THEMES.length];
     revealBall3d.className = `reveal-ball-3d ${theme.css}`;
@@ -1406,13 +1446,19 @@
   }
 
   // --- Configuración ---
-  function openConfigModal() {
+  function openConfigModal(targetTabId = null) {
     if (phase === 'spinning' || phase === 'chute') return;
     inputClubTitle.value = state.clubTitle;
     inputClubSubtitle.value = state.clubSubtitle;
     draftOrder = state.drawOrder;
     draftPoolMode = state.poolMode;
     draftPrizes = state.prizes.map((p) => ({ ...p }));
+
+    const guests = state.dinnerGuests || state.rangeMax || 60;
+    if (inputDinnerGuests) {
+      inputDinnerGuests.value = guests;
+      syncDinnerChips(guests);
+    }
 
     inputRangeMin.value = state.rangeMin;
     inputRangeMax.value = state.rangeMax;
@@ -1426,8 +1472,32 @@
     renderPrizesEditor();
     updatePoolPreview();
 
+    if (targetTabId) {
+      document.querySelectorAll('.config-tab').forEach((t) => {
+        t.classList.toggle('active', t.dataset.tab === targetTabId);
+      });
+      document.querySelectorAll('.tab-panel').forEach((p) => {
+        p.classList.toggle('active', p.id === targetTabId);
+      });
+    }
+
     poolChangeWarning.style.display = state.history.length > 0 ? 'block' : 'none';
     openModal(configModal);
+  }
+
+  function syncDinnerChips(val) {
+    document.querySelectorAll('.dinner-chip').forEach((btn) => {
+      btn.classList.toggle('active', parseInt(btn.dataset.guests, 10) === Number(val));
+    });
+  }
+
+  function setDinnerGuestsValue(val) {
+    const clamped = Math.max(2, Math.min(512, parseInt(val, 10) || 60));
+    if (inputDinnerGuests) inputDinnerGuests.value = clamped;
+    inputRangeMin.value = '1';
+    inputRangeMax.value = clamped;
+    syncDinnerChips(clamped);
+    updatePoolPreview();
   }
 
   function syncOrderButtons() {
@@ -1451,11 +1521,23 @@
     draftPrizes.forEach((p, idx) => {
       const row = document.createElement('div');
       row.className = 'editor-prize-row';
+      const thumbSrc = p.image || '';
       row.innerHTML = `
         <div class="editor-rank">${idx + 1}.º</div>
+        <div class="editor-prize-thumb-box" title="Foto del premio">
+          <img src="${escapeHtml(thumbSrc)}" alt="" class="editor-prize-thumb" style="${thumbSrc ? '' : 'display:none;'}">
+          <span class="editor-no-thumb" style="${thumbSrc ? 'display:none;' : ''}">🎁</span>
+        </div>
         <div class="editor-inputs">
-          <input type="text" class="title-input" value="${escapeHtml(p.title)}" placeholder="Nombre del premio (ej. Cena para dos)">
-          <input type="text" class="desc-input" value="${escapeHtml(p.desc || '')}" placeholder="Descripción breve o patrocinador (opcional)">
+          <input type="text" class="title-input" value="${escapeHtml(p.title)}" placeholder="Nombre del premio">
+          <input type="text" class="desc-input" value="${escapeHtml(p.desc || '')}" placeholder="Descripción breve o detalles">
+          <select class="image-select" style="background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.15); border-radius:6px; color:#fbbf24; font-size:0.75rem; padding:0.25rem 0.5rem; margin-top:0.25rem; width:100%;">
+            <option value="" ${!p.image ? 'selected' : ''}>Sin foto</option>
+            <option value="assets/premio-anemometro.jpg" ${p.image === 'assets/premio-anemometro.jpg' ? 'selected' : ''}>Davis Anemómetro Turbo-Meter</option>
+            <option value="assets/premio-leatherman.jpg" ${p.image === 'assets/premio-leatherman.jpg' ? 'selected' : ''}>Leatherman Sidekick Inox</option>
+            <option value="assets/premio-navaja-davis.jpg" ${p.image === 'assets/premio-navaja-davis.jpg' ? 'selected' : ''}>Davis Navaja Multiusos Deluxe</option>
+            <option value="assets/premio-navaja-keyunity.jpg" ${p.image === 'assets/premio-navaja-keyunity.jpg' ? 'selected' : ''}>KeyUnity KK06 Mini EDC</option>
+          </select>
         </div>
         <div class="editor-row-actions">
           <div class="editor-row-actions-top">
@@ -1471,6 +1553,19 @@
       });
       row.querySelector('.desc-input').addEventListener('input', (e) => {
         draftPrizes[idx].desc = e.target.value;
+      });
+      row.querySelector('.image-select').addEventListener('change', (e) => {
+        draftPrizes[idx].image = e.target.value;
+        const imgEl = row.querySelector('.editor-prize-thumb');
+        const iconEl = row.querySelector('.editor-no-thumb');
+        if (e.target.value) {
+          imgEl.src = e.target.value;
+          imgEl.style.display = 'block';
+          iconEl.style.display = 'none';
+        } else {
+          imgEl.style.display = 'none';
+          iconEl.style.display = 'block';
+        }
       });
       row.querySelector('.up').addEventListener('click', () => {
         if (idx > 0) {
@@ -1510,28 +1605,32 @@
   function saveConfigFromModal() {
     const newPoolMode = draftPoolMode;
     const newMin = Math.max(0, parseInt(inputRangeMin.value, 10) || 1);
-    const newMax = Math.max(newMin, parseInt(inputRangeMax.value, 10) || 90);
+    const newMax = Math.max(newMin, parseInt(inputRangeMax.value, 10) || 60);
     const newExcl = inputExcluded.value.trim();
     const newParts = inputParticipants.value;
+    const newGuests = parseInt(inputDinnerGuests.value, 10) || newMax;
 
     const poolChanged =
       newPoolMode !== state.poolMode ||
       newMin !== state.rangeMin ||
       newMax !== state.rangeMax ||
       newExcl !== (state.excludedText || '') ||
-      newParts !== (state.participantsText || '');
+      newParts !== (state.participantsText || '') ||
+      newGuests !== (state.dinnerGuests || 60);
 
     state.clubTitle = inputClubTitle.value.trim() || 'Capi Club · Club Náutico';
-    state.clubSubtitle = inputClubSubtitle.value.trim() || 'Gran Sorteo de Socios';
+    state.clubSubtitle = inputClubSubtitle.value.trim() || 'Cena Navidad 2026 · Sorteo Regalos Náuticos';
     state.drawOrder = draftOrder;
     state.soundEnabled = toggleSound.checked;
     state.voiceEnabled = toggleVoice.checked;
+    state.dinnerGuests = newGuests;
 
     const cleanPrizes = draftPrizes
       .map((p, idx) => ({
         id: p.id || `p_${Date.now()}_${idx}`,
         title: (p.title || '').trim() || `Premio ${idx + 1}`,
         desc: (p.desc || '').trim(),
+        image: p.image || null,
         winner: poolChanged ? null : (p.winner || null)
       }));
 
@@ -1607,9 +1706,14 @@
       const item = document.createElement('div');
       item.className = `podium-item${rank === 1 ? ' is-first' : ''}`;
 
+      const thumbHtml = prize.image
+        ? `<img src="${escapeHtml(prize.image)}" alt="${escapeHtml(prize.title)}" class="podium-item-thumb">`
+        : '';
+
       if (prize.winner) {
         const theme = BALL_THEMES[prize.winner.colorIdx % BALL_THEMES.length];
         item.innerHTML = `
+          ${thumbHtml}
           <div class="podium-item-ball ${theme.css}">
             <span>${escapeHtml(prize.winner.number)}</span>
           </div>
@@ -1621,6 +1725,7 @@
         `;
       } else {
         item.innerHTML = `
+          ${thumbHtml}
           <div class="podium-item-ball empty">
             <span>?</span>
           </div>
@@ -1713,16 +1818,23 @@
     absentRedrawBtn.addEventListener('click', handleAbsentAndRedraw);
 
     // Barra superior
-    document.getElementById('openConfigBtn').addEventListener('click', openConfigModal);
+    document.getElementById('openConfigBtn').addEventListener('click', () => openConfigModal());
     document.getElementById('openBoardBtn').addEventListener('click', openBoardModal);
     document.getElementById('openBoardLink').addEventListener('click', openBoardModal);
     document.getElementById('openPodiumBtn').addEventListener('click', openPodiumModal);
     document.getElementById('projectorModeBtn').addEventListener('click', toggleProjectorMode);
     document.getElementById('fullscreenBtn').addEventListener('click', toggleFullscreen);
 
+    if (stageAttendeesWidget) {
+      stageAttendeesWidget.addEventListener('click', () => openConfigModal('tabPool'));
+    }
+    if (topAttendeesPill) {
+      topAttendeesPill.addEventListener('click', () => openConfigModal('tabPool'));
+    }
+
     // Botones flotantes en Modo Proyector
     document.getElementById('exitProjectorBtn').addEventListener('click', toggleProjectorMode);
-    document.getElementById('projConfigBtn').addEventListener('click', openConfigModal);
+    document.getElementById('projConfigBtn').addEventListener('click', () => openConfigModal());
     document.getElementById('projPodiumBtn').addEventListener('click', openPodiumModal);
     document.getElementById('projFullscreenBtn').addEventListener('click', toggleFullscreen);
 
@@ -1741,6 +1853,47 @@
       if (confirm('¿Reiniciar el sorteo? Se devolverán todas las bolas al bombo manteniendo los premios configurados.')) {
         resetDrawKeepConfig();
       }
+    });
+
+    // Controles de comensales / asistentes a la cena
+    if (inputDinnerGuests) {
+      inputDinnerGuests.addEventListener('input', () => {
+        setDinnerGuestsValue(inputDinnerGuests.value);
+      });
+      inputDinnerGuests.addEventListener('change', () => {
+        setDinnerGuestsValue(inputDinnerGuests.value);
+      });
+    }
+
+    if (btnGuestsMinus5) {
+      btnGuestsMinus5.addEventListener('click', () => {
+        const cur = parseInt(inputDinnerGuests.value, 10) || 60;
+        setDinnerGuestsValue(cur - 5);
+      });
+    }
+    if (btnGuestsMinus1) {
+      btnGuestsMinus1.addEventListener('click', () => {
+        const cur = parseInt(inputDinnerGuests.value, 10) || 60;
+        setDinnerGuestsValue(cur - 1);
+      });
+    }
+    if (btnGuestsPlus1) {
+      btnGuestsPlus1.addEventListener('click', () => {
+        const cur = parseInt(inputDinnerGuests.value, 10) || 60;
+        setDinnerGuestsValue(cur + 1);
+      });
+    }
+    if (btnGuestsPlus5) {
+      btnGuestsPlus5.addEventListener('click', () => {
+        const cur = parseInt(inputDinnerGuests.value, 10) || 60;
+        setDinnerGuestsValue(cur + 5);
+      });
+    }
+
+    document.querySelectorAll('.dinner-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        setDinnerGuestsValue(chip.dataset.guests);
+      });
     });
 
     // Selector rápido de velocidad
@@ -1839,14 +1992,14 @@
     });
 
     document.getElementById('factoryResetBtn').addEventListener('click', () => {
-      if (confirm('¿Restaurar los 5 premios de ejemplo de Capi Club y el bombo del 1 al 90?')) {
+      if (confirm('¿Restaurar los 4 premios oficiales de la Cena de Navidad 2026 de Capi Club con sus fotos y 60 asistentes?')) {
         state = createDefaultState();
         saveState();
         syncWasmDrum();
         activePrizeIndex = pickNextPendingPrizeIndex();
         renderAllUI();
         closeModal(configModal);
-        showToast('Ejemplo Capi Club restaurado');
+        showToast('Premios oficiales de Cena de Navidad restaurados');
       }
     });
 
