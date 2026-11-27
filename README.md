@@ -110,13 +110,20 @@ javiergalilea/
 │   ├── engine.wasm       # Motor de detección de proximidad y ordenación espacial (1.843 B)
 │   └── engine/           # Crate de Rust autónomo (lib.rs, Cargo.toml)
 │
-└── pr_radar_alert/       # [Subproyecto 14: Radar Alert Móvil & Tablet (WASM)]
-    ├── index.html        # Cockpit táctil GPS: velocímetro, límite R-301, sonar y mapa
-    ├── radar_alert.css   # Diseño responsive móvil/tablet, HUD apaisado y modo espejo
-    ├── radar_alert.js    # GPS continuo, avisos por voz/pitidos, WakeLock y Demo en Ruta
-    ├── manifest.json     # Manifiesto PWA instalable en iOS y Android
-    ├── radares.json      # Base de datos oficial de cinemómetros DGT georreferenciados
-    ├── engine.wasm       # Motor geodésico, rumbo relativo y ETA en Rust WASM
+├── pr_radar_alert/       # [Subproyecto 14: Radar Alert Móvil & Tablet (WASM)]
+│   ├── index.html        # Cockpit táctil GPS: velocímetro, límite R-301, sonar y mapa
+│   ├── radar_alert.css   # Diseño responsive móvil/tablet, HUD apaisado y modo espejo
+│   ├── radar_alert.js    # GPS continuo, avisos por voz/pitidos, WakeLock y Demo en Ruta
+│   ├── manifest.json     # Manifiesto PWA instalable en iOS y Android
+│   ├── radares.json      # Base de datos oficial de cinemómetros DGT georreferenciados
+│   ├── engine.wasm       # Motor geodésico, rumbo relativo y ETA en Rust WASM
+│   └── engine/           # Crate de Rust autónomo (lib.rs, Cargo.toml)
+│
+└── pr_sorteo/            # [Subproyecto 15: Bombo Digital Náutico · Capi Club (WASM)]
+    ├── index.html        # Escenario de proyector para sorteos del Club Náutico Capi Club
+    ├── sorteo.css        # Interfaz Cyber Dark náutica, spotlight ganador y Modo Proyector
+    ├── sorteo.js         # Render 3D del bombo, Web Audio procedural, premios, acta y atajos
+    ├── engine.wasm       # Motor de físicas 2D del bombo y sorteo equiprobable en Rust WASM
     └── engine/           # Crate de Rust autónomo (lib.rs, Cargo.toml)
 ```
 

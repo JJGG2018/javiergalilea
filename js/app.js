@@ -1058,6 +1058,126 @@
     requestAnimationFrame(draw);
   }
 
+  // Miniatura 15: Bombo Digital · Capi Club
+  function initThumbSorteo() {
+    const canvas = document.getElementById('thumbSorteo');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const colors = ['#f59e0b', '#06b6d4', '#3b82f6', '#f43f5e', '#10b981'];
+    const balls = [];
+    for (let i = 0; i < 18; i++) {
+      balls.push({
+        angle: i * 2.39996, // ángulo áureo para distribución homogénea
+        dist: 10 + ((i * 19) % 44),
+        speed: 0.9 + (i % 4) * 0.25,
+        col: colors[i % colors.length]
+      });
+    }
+
+    function draw(now) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (canvas.width !== Math.floor(rect.width) && rect.width > 0) {
+        canvas.width = Math.floor(rect.width);
+        canvas.height = Math.floor(rect.height);
+      }
+      const w = canvas.width || 300;
+      const h = canvas.height || 200;
+      const t = now * 0.002;
+
+      ctx.fillStyle = '#050811';
+      ctx.fillRect(0, 0, w, h);
+
+      const cx = w * 0.36;
+      const cy = h * 0.52;
+      const r = Math.min(w, h) * 0.36;
+
+      // Jaula del bombo giratoria
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#0b1426';
+      ctx.fill();
+      ctx.clip();
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+      ctx.lineWidth = 1.2;
+      for (let s = 0; s < 8; s++) {
+        const a = t + (s * Math.PI) / 4;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+        ctx.stroke();
+      }
+
+      // Bolas rebotando dentro
+      for (let i = 0; i < balls.length; i++) {
+        const b = balls[i];
+        const a = b.angle + t * b.speed;
+        const rad = Math.min(r - 9, (b.dist / 54) * (r - 10));
+        const bx = cx + Math.cos(a) * rad;
+        const by = cy + Math.sin(a) * rad * 0.92 + r * 0.08;
+        ctx.fillStyle = b.col;
+        ctx.beginPath();
+        ctx.arc(bx, by, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(bx, by, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Aro dorado/cian del bombo
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Bola ganadora destacada a la derecha
+      const gx = w * 0.77;
+      const gy = h * 0.5;
+      const gr = 27 + Math.sin(t * 2) * 1.5;
+
+      const glow = ctx.createRadialGradient(gx, gy, 4, gx, gy, gr * 1.6);
+      glow.addColorStop(0, 'rgba(251, 191, 36, 0.35)');
+      glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(gx, gy, gr * 1.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      const grad = ctx.createRadialGradient(gx - 8, gy - 8, 3, gx, gy, gr);
+      grad.addColorStop(0, '#fde047');
+      grad.addColorStop(0.6, '#f59e0b');
+      grad.addColorStop(1, '#92400e');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(gx, gy, gr * 0.62, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#070b14';
+      ctx.font = '800 15px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('42', gx, gy + 1);
+
+      ctx.fillStyle = '#00f5d4';
+      ctx.font = '700 9px ui-monospace, monospace';
+      ctx.fillText('CAPI CLUB', gx, gy + gr + 15);
+
+      ctx.textAlign = 'start';
+      ctx.textBaseline = 'alphabetic';
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+  }
+
   // Iniciar
   initAmbient();
   initThumbParticles();
@@ -1074,4 +1194,5 @@
   initThumbCamaras();
   initThumbRadares();
   initThumbRadarAlert();
+  initThumbSorteo();
 })();

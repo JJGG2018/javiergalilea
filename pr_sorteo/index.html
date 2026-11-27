@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Capi Club — Bombo Digital de Sorteo · Javier Galilea</title>
+  <meta name="description" content="Bombo digital tipo bingo con física en tiempo real en Rust WebAssembly para sorteos en proyector del Club Náutico Capi Club.">
+  <link rel="canonical" href="https://javiergalilea.es/pr_sorteo/">
+  <meta name="theme-color" content="#050811">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚓</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="sorteo.css">
+</head>
+<body>
+  <!-- Fondo oceánico sutil -->
+  <div class="ocean-backdrop" aria-hidden="true">
+    <div class="ocean-glow glow-cyan"></div>
+    <div class="ocean-glow glow-gold"></div>
+    <div class="horizon-wave"></div>
+  </div>
+
+  <!-- Barra Superior Flotante (estilo javiergalilea.es, ocultable en Modo Proyector) -->
+  <header class="lab-topbar" id="labTopbar">
+    <div class="topbar-left">
+      <a href="../" class="back-btn" title="Volver a javiergalilea.es">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>javiergalilea.es</span>
+      </a>
+      <div class="lab-title-group">
+        <span class="lab-badge">EXP #15 · CAPI CLUB</span>
+        <span class="lab-subtitle">Bombo Digital Náutico</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="telemetry-pills">
+        <span class="stat-pill">Bombo: <strong id="topRemaining">90/90</strong></span>
+        <span class="stat-pill stat-wasm">WASM: <strong id="wasmSizeLabel">5.7 KB</strong></span>
+      </div>
+
+      <button id="openConfigBtn" class="action-pill-btn" title="Configurar premios y bolas (C)">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>Configurar</span>
+      </button>
+
+      <button id="openBoardBtn" class="icon-btn" title="Tablero de bolas (B)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+        </svg>
+      </button>
+
+      <button id="openPodiumBtn" class="icon-btn" title="Cuadro de Honor / Ganadores (H)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+          <path d="M4 22h16"></path>
+          <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+        </svg>
+      </button>
+
+      <button id="muteBtn" class="icon-btn" title="Activar / Silenciar sonido (M)">
+        <svg id="soundOnIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="soundOffIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" style="display:none">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+
+      <button id="projectorModeBtn" class="icon-btn" title="Modo Proyector Limpio (P)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+          <line x1="8" y1="21" x2="16" y2="21"></line>
+          <line x1="12" y1="17" x2="12" y2="21"></line>
+        </svg>
+      </button>
+
+      <button id="fullscreenBtn" class="icon-btn" title="Pantalla completa (F)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Botón discreto para restaurar controles en Modo Proyector -->
+  <div class="projector-floating-tools" id="projectorTools">
+    <button id="exitProjectorBtn" class="floating-mini-btn" title="Mostrar barra superior (P)">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+        <circle cx="12" cy="12" r="3"></circle>
+      </svg>
+      <span>Controles</span>
+    </button>
+    <button id="projConfigBtn" class="floating-mini-btn" title="Configurar (C)">⚙</button>
+    <button id="projPodiumBtn" class="floating-mini-btn" title="Cuadro de Honor (H)">🏆</button>
+    <button id="projFullscreenBtn" class="floating-mini-btn" title="Pantalla completa (F)">⛶</button>
+  </div>
+
+  <!-- ESCENARIO PRINCIPAL DEL PROYECTOR -->
+  <main class="projector-stage">
+    <!-- Cabecera Náutica Capi Club -->
+    <section class="club-masthead">
+      <div class="club-brand">
+        <div class="club-emblem" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="44" height="44" fill="none">
+            <circle cx="32" cy="32" r="29" stroke="url(#goldCyan)" stroke-width="2.2" stroke-dasharray="3 3" opacity="0.65"/>
+            <circle cx="32" cy="32" r="23" stroke="url(#goldCyan)" stroke-width="1.5" opacity="0.4"/>
+            <!-- Ancla estilizada -->
+            <circle cx="32" cy="16" r="4" stroke="#fbbf24" stroke-width="2.5"/>
+            <line x1="32" y1="20" x2="32" y2="48" stroke="#fbbf24" stroke-width="2.8" stroke-linecap="round"/>
+            <line x1="23" y1="26" x2="41" y2="26" stroke="#00f5d4" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M17 37 C17 46 24 50 32 50 C40 50 47 46 47 37" stroke="#fbbf24" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+            <polyline points="14 40 17 36 21 39" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <polyline points="50 40 47 36 43 39" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="goldCyan" x1="0" y1="0" x2="64" y2="64">
+                <stop offset="0%" stop-color="#00f5d4"/>
+                <stop offset="100%" stop-color="#fbbf24"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="club-titles">
+          <h1 id="clubTitleDisplay">Capi Club · Club Náutico</h1>
+          <p id="clubSubtitleDisplay">Gran Sorteo de Socios</p>
+        </div>
+      </div>
+
+      <div class="club-status-bar">
+        <div class="status-metric">
+          <span class="metric-label">BOLAS EN BOMBO</span>
+          <strong class="metric-value" id="stageRemainingCount">90</strong>
+        </div>
+        <div class="status-divider"></div>
+        <div class="status-metric">
+          <span class="metric-label">PREMIOS</span>
+          <strong class="metric-value" id="stagePrizeProgress">0 / 5</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Grid Principal: Bombo a la izquierda, Premios a la derecha -->
+    <div class="stage-grid">
+      <!-- COLUMNA IZQUIERDA: PREMIO EN JUEGO + BOMBO + CONTROLES -->
+      <section class="drum-column">
+        <!-- Banner del premio actual en juego -->
+        <div class="active-prize-banner" id="activePrizeBanner">
+          <div class="active-prize-meta">
+            <span class="prize-rank-tag" id="activePrizeRank">5.º PREMIO</span>
+            <span class="prize-live-state" id="activePrizeState">EN JUEGO AHORA</span>
+          </div>
+          <h2 class="active-prize-title" id="activePrizeTitle">Pack Regalo Náutico Capi Club</h2>
+          <p class="active-prize-desc" id="activePrizeDesc">Gorra oficial, toalla náutica y llavero flotante del club</p>
+        </div>
+
+        <!-- Lienzo del Bombo de Bingo en tiempo real -->
+        <div class="drum-viewport" id="drumViewport">
+          <canvas id="drumCanvas"></canvas>
+          <div class="drum-status-toast" id="drumStatusToast" aria-live="polite"></div>
+        </div>
+
+        <!-- Controles principales de la presentación -->
+        <div class="stage-action-bar">
+          <button id="spinDrawBtn" class="btn-spin-primary">
+            <span class="spin-btn-icon" id="spinBtnIcon">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                <polyline points="21 3 21 9 15 9"></polyline>
+              </svg>
+            </span>
+            <span class="spin-btn-label" id="spinBtnLabel">GIRAR BOMBO Y SACAR BOLA</span>
+          </button>
+
+          <div class="stage-secondary-row">
+            <div class="speed-selector" role="group" aria-label="Duración del suspense">
+              <button class="speed-chip" data-duration="2400">Rápido</button>
+              <button class="speed-chip active" data-duration="4200">Clásico</button>
+              <button class="speed-chip" data-duration="6200">Suspense</button>
+            </div>
+
+            <div class="presenter-hint">
+              <kbd>Espacio</kbd> Sortear · <kbd>P</kbd> Proyector · <kbd>F</kbd> Pantalla completa
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- COLUMNA DERECHA: CUADRO DE PREMIOS & GANADORES -->
+      <aside class="prizes-column">
+        <div class="prizes-header">
+          <div>
+            <h3>Premios del Sorteo</h3>
+            <p class="prizes-hint">Pulsa en un premio para seleccionarlo</p>
+          </div>
+          <button id="quickResetBtn" class="ghost-mini-btn" title="Reiniciar el sorteo y devolver todas las bolas al bombo">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span>Reiniciar</span>
+          </button>
+        </div>
+
+        <div class="prizes-list" id="prizesList">
+          <!-- Renderizado dinámicamente -->
+        </div>
+
+        <!-- Bandeja de últimas bolas extraídas / descartadas -->
+        <div class="recent-strip" id="recentStrip">
+          <div class="recent-strip-header">
+            <span>HISTORIAL DE BOLAS EXTRAÍDAS</span>
+            <button id="openBoardLink" class="text-link-btn">Ver tablero completo →</button>
+          </div>
+          <div class="recent-balls-row" id="recentBallsRow">
+            <span class="recent-empty">Aún no ha salido ninguna bola</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- OVERLAY DE REVELACIÓN DEL GANADOR (SPOTLIGHT PROYECTOR) -->
+  <div class="reveal-overlay" id="revealOverlay" aria-hidden="true">
+    <canvas id="confettiCanvas"></canvas>
+    <div class="reveal-card">
+      <div class="reveal-prize-eyebrow" id="revealEyebrow">¡GANADOR DEL 5.º PREMIO!</div>
+      <h2 class="reveal-prize-name" id="revealPrizeName">Pack Regalo Náutico Capi Club</h2>
+
+      <div class="reveal-ball-stage">
+        <div class="compass-rays" aria-hidden="true"></div>
+        <div class="reveal-ball-3d" id="revealBall3d">
+          <div class="reveal-ball-medallion">
+            <span class="reveal-ball-number" id="revealBallNumber">42</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal-winner-name" id="revealWinnerName" style="display:none"></div>
+
+      <div class="reveal-actions">
+        <button id="confirmWinnerBtn" class="btn-confirm-winner">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span id="confirmWinnerText">Confirmar y Siguiente Premio</span>
+        </button>
+        <button id="absentRedrawBtn" class="btn-absent-redraw">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+            <polyline points="21 3 21 9 15 9"></polyline>
+          </svg>
+          <span>No está presente · Sacar otra bola</span>
+        </button>
+      </div>
+      <p class="reveal-kbd-hint">Pulsa <kbd>Espacio</kbd> o <kbd>Enter</kbd> para confirmar · <kbd>R</kbd> si no está presente</p>
+    </div>
+  </div>
+
+  <!-- MODAL / DRAWER DE CONFIGURACIÓN DEL SORTEO -->
+  <div class="modal-backdrop" id="configModal" aria-hidden="true">
+    <div class="modal-sheet modal-config" role="dialog" aria-labelledby="configModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="configModalTitle">Configurar Sorteo · Capi Club</h2>
+          <p>Personaliza los premios, el rango del bombo o carga tu lista de socios.</p>
+        </div>
+        <button class="modal-close-btn" data-close-modal="configModal" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="config-tabs" role="tablist">
+        <button class="config-tab active" data-tab="tabPrizes">🏆 Premios y Club</button>
+        <button class="config-tab" data-tab="tabPool">🎱 Bombo y Bolas</button>
+        <button class="config-tab" data-tab="tabAudio">🔊 Audio y Acta</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- TAB 1: PREMIOS Y CLUB -->
+        <div class="tab-panel active" id="tabPrizes">
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="inputClubTitle">Nombre del Club / Cabecera</label>
+              <input type="text" id="inputClubTitle" value="Capi Club · Club Náutico" maxlength="60">
+            </div>
+            <div class="form-field">
+              <label for="inputClubSubtitle">Subtítulo del Evento</label>
+              <input type="text" id="inputClubSubtitle" value="Gran Sorteo de Socios" maxlength="80">
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label>Orden de sorteo de los premios</label>
+            <div class="segmented-control">
+              <button type="button" class="seg-btn active" id="orderAscSuspense" data-order="bottom-up">
+                Del último al 1.º (Más emoción)
+              </button>
+              <button type="button" class="seg-btn" id="orderTopDown" data-order="top-down">
+                Del 1.º al último
+              </button>
+            </div>
+          </div>
+
+          <div class="prizes-editor-header">
+            <label>Lista de Premios (<span id="editorPrizeCount">5</span>)</label>
+            <button type="button" id="addPrizeBtn" class="btn-small-accent">+ Añadir Premio</button>
+          </div>
+          <div class="prizes-editor-list" id="prizesEditorList">
+            <!-- Filas editables generadas por JS -->
+          </div>
+        </div>
+
+        <!-- TAB 2: BOMBO Y PARTICIPANTES -->
+        <div class="tab-panel" id="tabPool">
+          <div class="form-field">
+            <label>Modo de las bolas del bombo</label>
+            <div class="segmented-control">
+              <button type="button" class="seg-btn active" id="modeRangeBtn" data-pool-mode="range">
+                Por Números (Tipo Bingo)
+              </button>
+              <button type="button" class="seg-btn" id="modeListBtn" data-pool-mode="list">
+                Lista de Socios / Nombres
+              </button>
+            </div>
+          </div>
+
+          <!-- Subpanel: Modo Rango Numérico -->
+          <div id="poolRangePanel" class="pool-subpanel">
+            <div class="form-row-2">
+              <div class="form-field">
+                <label for="inputRangeMin">Número inicial</label>
+                <input type="number" id="inputRangeMin" min="0" max="9999" value="1">
+              </div>
+              <div class="form-field">
+                <label for="inputRangeMax">Número final</label>
+                <input type="number" id="inputRangeMax" min="1" max="9999" value="90">
+              </div>
+            </div>
+
+            <div class="preset-chips-row">
+              <span>Bombo rápido:</span>
+              <button type="button" class="preset-chip" data-min="1" data-max="50">1 – 50</button>
+              <button type="button" class="preset-chip" data-min="1" data-max="75">1 – 75</button>
+              <button type="button" class="preset-chip" data-min="1" data-max="90">1 – 90 (Bingo)</button>
+              <button type="button" class="preset-chip" data-min="1" data-max="100">1 – 100</button>
+              <button type="button" class="preset-chip" data-min="1" data-max="150">1 – 150</button>
+              <button type="button" class="preset-chip" data-min="1" data-max="200">1 – 200</button>
+            </div>
+
+            <div class="form-field">
+              <label for="inputExcluded">Números excluidos / no vendidos (opcional)</label>
+              <input type="text" id="inputExcluded" placeholder="Ej: 13, 45, 81-85">
+              <small class="field-help">Separa por comas o usa guiones para rangos. Estos números no entrarán en el bombo.</small>
+            </div>
+          </div>
+
+          <!-- Subpanel: Modo Lista de Participantes -->
+          <div id="poolListPanel" class="pool-subpanel" style="display:none">
+            <div class="form-field">
+              <div class="label-with-action">
+                <label for="inputParticipants">Participantes (uno por línea)</label>
+                <label class="file-upload-pill">
+                  Importar .txt / .csv
+                  <input type="file" id="importListFile" accept=".txt,.csv" hidden>
+                </label>
+              </div>
+              <textarea id="inputParticipants" rows="8" placeholder="Puedes poner solo nombres o número + nombre:&#10;1 - Carlos Mendoza&#10;2 - Laura Gómez&#10;3 - Javier Ruiz&#10;Ana Torres&#10;Miguel Ángel Soto"></textarea>
+              <small class="field-help">Si no indicas número, se numeran automáticamente desde el 1. Máximo 512 bolas.</small>
+            </div>
+          </div>
+
+          <div class="pool-preview-box">
+            <span>Total de bolas que entrarán en el bombo:</span>
+            <strong id="poolPreviewCount">90 bolas</strong>
+          </div>
+          <p class="pool-warning" id="poolChangeWarning" style="display:none">
+            Nota: si cambias la configuración de bolas, el bombo se recargará para el nuevo sorteo.
+          </p>
+        </div>
+
+        <!-- TAB 3: AUDIO, VOZ Y ACTA -->
+        <div class="tab-panel" id="tabAudio">
+          <div class="toggle-list">
+            <label class="toggle-row">
+              <div>
+                <strong>Sonido del bombo y fanfarria</strong>
+                <span>Choque realista de bolas sintetizado en tiempo real y acorde triunfal</span>
+              </div>
+              <input type="checkbox" id="toggleSound" checked>
+            </label>
+
+            <label class="toggle-row">
+              <div>
+                <strong>Voz locutora en español</strong>
+                <span>Canta en voz alta el número ganador y el premio usando la voz del navegador</span>
+              </div>
+              <input type="checkbox" id="toggleVoice">
+            </label>
+          </div>
+
+          <div class="utility-actions-grid">
+            <button type="button" id="exportActaBtn" class="btn-utility">
+              📄 Descargar Acta del Sorteo (.txt)
+            </button>
+            <button type="button" id="resetDrawFromConfigBtn" class="btn-utility btn-warn">
+              🔄 Reiniciar sorteo (devolver bolas)
+            </button>
+            <button type="button" id="factoryResetBtn" class="btn-utility btn-danger">
+              ⚓ Restaurar ejemplo Capi Club
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary-modal" data-close-modal="configModal">Cancelar</button>
+        <button type="button" id="saveConfigBtn" class="btn-primary-modal">Guardar y Aplicar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TABLERO DE BOLAS (TRANSPARENCIA TOTAL) -->
+  <div class="modal-backdrop" id="boardModal" aria-hidden="true">
+    <div class="modal-sheet modal-board" role="dialog" aria-labelledby="boardModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="boardModalTitle">Tablero de Bolas en el Bombo</h2>
+          <p id="boardSummaryText">90 en el bombo · 0 premiadas · 0 ausentes</p>
+        </div>
+        <button class="modal-close-btn" data-close-modal="boardModal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="board-legend">
+        <span><i class="dot-legend dot-in"></i> En el bombo</span>
+        <span><i class="dot-legend dot-won"></i> Premiada</span>
+        <span><i class="dot-legend dot-absent"></i> Ausente / Descartada</span>
+      </div>
+      <div class="modal-body">
+        <div class="balls-grid" id="ballsGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CUADRO DE HONOR / PODIO FINAL PARA PROYECTOR -->
+  <div class="modal-backdrop" id="podiumModal" aria-hidden="true">
+    <div class="modal-sheet modal-podium" role="dialog" aria-labelledby="podiumModalTitle">
+      <div class="podium-header">
+        <span class="podium-badge">CUADRO DE HONOR OFICIAL</span>
+        <h2 id="podiumModalTitle">Ganadores · Capi Club</h2>
+        <p id="podiumSubtitle">Gran Sorteo de Socios</p>
+        <button class="modal-close-btn podium-close" data-close-modal="podiumModal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="podium-grid" id="podiumGrid"></div>
+      </div>
+      <div class="modal-footer podium-footer">
+        <button type="button" id="podiumExportBtn" class="btn-secondary-modal">📄 Descargar Acta (.txt)</button>
+        <button type="button" class="btn-primary-modal" data-close-modal="podiumModal">Volver al Bombo</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="sorteo.js"></script>
+</body>
+</html>
