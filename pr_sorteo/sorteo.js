@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'capi_club_sorteo_v2';
+  const STORAGE_KEY = 'capi_club_sorteo_v3';
   const BALL_STRIDE = 7;
 
   // Paleta de bolas tipo bingo con inspiración náutica (5 grupos de color)
@@ -19,16 +19,17 @@
     { hi: '#6ee7b7', mid: '#10b981', lo: '#065f46', css: 'ball-c4' }  // Esmeralda Mar
   ];
 
-  // Configuración oficial por defecto para la Cena de Navidad 2026 de Capi Club
+  // Configuración oficial por defecto para la Cena de Navidad 2026 de Capi Club (6 premios: 3 grandes + 3 navajitas pequeñas)
   function createDefaultState() {
     return {
       clubTitle: 'Capi Club · Club Náutico',
       clubSubtitle: 'Cena Navidad 2026 · Sorteo Regalos Náuticos',
       dinnerGuests: 60, // Comensales asistentes a la cena (1 bola por asistente)
-      drawOrder: 'bottom-up', // 'bottom-up' (4.º -> 1.º, más suspense) | 'top-down'
+      drawOrder: 'bottom-up', // 'bottom-up' (6.º -> 1.º, más suspense) | 'top-down'
       spinDurationMs: 4200,
       soundEnabled: true,
       voiceEnabled: false,
+      mouseModeEnabled: false,
       poolMode: 'range', // 'range' | 'list'
       rangeMin: 1,
       rangeMax: 60, // Bolas del 1 al N comensales
@@ -58,8 +59,22 @@
         },
         {
           id: 'p4',
-          title: 'KeyUnity KK06 Mini EDC',
-          desc: 'Navaja de bolsillo, plegable de titanio con orificio para llavero náutico',
+          title: 'KeyUnity KK06 Mini EDC (3 de 3)',
+          desc: 'Navaja pequeña plegable de titanio con orificio para llavero náutico',
+          image: 'assets/premio-navaja-keyunity.jpg',
+          winner: null
+        },
+        {
+          id: 'p5',
+          title: 'KeyUnity KK06 Mini EDC (2 de 3)',
+          desc: 'Navaja pequeña plegable de titanio con orificio para llavero náutico',
+          image: 'assets/premio-navaja-keyunity.jpg',
+          winner: null
+        },
+        {
+          id: 'p6',
+          title: 'KeyUnity KK06 Mini EDC (1 de 3)',
+          desc: 'Navaja pequeña plegable de titanio con orificio para llavero náutico',
           image: 'assets/premio-navaja-keyunity.jpg',
           winner: null
         }
@@ -120,9 +135,12 @@
   const activePrizeState = document.getElementById('activePrizeState');
   const activePrizeTitle = document.getElementById('activePrizeTitle');
   const activePrizeDesc = document.getElementById('activePrizeDesc');
+  const drumViewport = document.getElementById('drumViewport');
   const drumStatusToast = document.getElementById('drumStatusToast');
   const spinDrawBtn = document.getElementById('spinDrawBtn');
   const spinBtnLabel = document.getElementById('spinBtnLabel');
+  const mouseModeBtn = document.getElementById('mouseModeBtn');
+  const mouseModeBadge = document.getElementById('mouseModeBadge');
   const prizesList = document.getElementById('prizesList');
   const recentBallsRow = document.getElementById('recentBallsRow');
 
@@ -143,6 +161,7 @@
   const configModal = document.getElementById('configModal');
   const boardModal = document.getElementById('boardModal');
   const podiumModal = document.getElementById('podiumModal');
+  const installModal = document.getElementById('installModal');
   const ballsGrid = document.getElementById('ballsGrid');
   const boardSummaryText = document.getElementById('boardSummaryText');
   const podiumGrid = document.getElementById('podiumGrid');
@@ -167,6 +186,7 @@
   const poolListPanel = document.getElementById('poolListPanel');
   const poolPreviewCount = document.getElementById('poolPreviewCount');
   const poolChangeWarning = document.getElementById('poolChangeWarning');
+  const toggleMouseMode = document.getElementById('toggleMouseMode');
   const toggleSound = document.getElementById('toggleSound');
   const toggleVoice = document.getElementById('toggleVoice');
   const soundOnIcon = document.getElementById('soundOnIcon');
@@ -612,11 +632,12 @@
     // Tira inferior de historial de bolas extraídas
     renderRecentHistory();
 
-    // Sincronizar chips de velocidad y estado de sonido
+    // Sincronizar chips de velocidad, sonido y modo ratón inalámbrico
     document.querySelectorAll('.speed-chip').forEach((btn) => {
       btn.classList.toggle('active', Number(btn.dataset.duration) === state.spinDurationMs);
     });
     updateSoundUI();
+    updateMouseModeUI();
   }
 
   function renderRecentHistory() {
@@ -639,12 +660,44 @@
     }
   }
 
+  function updateMouseModeUI() {
+    const enabled = Boolean(state.mouseModeEnabled);
+    document.body.classList.toggle('wireless-mouse-mode', enabled);
+    if (drumViewport) {
+      drumViewport.classList.toggle('mouse-ready', enabled && phase === 'idle');
+    }
+    if (mouseModeBtn) {
+      mouseModeBtn.classList.toggle('active', enabled);
+    }
+    if (mouseModeBadge) {
+      mouseModeBadge.textContent = enabled ? 'ON' : 'OFF';
+    }
+  }
+
+  function toggleWirelessMouseMode(showFeedback = true) {
+    state.mouseModeEnabled = !state.mouseModeEnabled;
+    saveState();
+    updateMouseModeUI();
+    updatePrimaryButton();
+    if (showFeedback) {
+      showToast(
+        state.mouseModeEnabled
+          ? 'Modo Ratón Inalámbrico ACTIVADO · Pulsa cualquier botón del ratón para sortear'
+          : 'Modo Ratón Inalámbrico desactivado',
+        2600
+      );
+    }
+  }
+
   function updatePrimaryButton() {
     const allDone = allPrizesAwarded();
     const currentPrize = state.prizes[activePrizeIndex];
     const rem = getRemainingCount();
 
     spinDrawBtn.classList.remove('spinning', 'is-complete');
+    if (drumViewport) {
+      drumViewport.classList.toggle('mouse-ready', Boolean(state.mouseModeEnabled) && phase === 'idle');
+    }
 
     if (phase === 'spinning') {
       spinDrawBtn.disabled = true;
@@ -668,6 +721,8 @@
       spinBtnLabel.textContent = 'BOMBO VACÍO · REINICIAR SORTEO';
     } else if (currentPrize && currentPrize.winner) {
       spinBtnLabel.textContent = `RE-SORTEAR ${activePrizeIndex + 1}.º PREMIO`;
+    } else if (state.mouseModeEnabled) {
+      spinBtnLabel.textContent = 'PULSA EL RATÓN INALÁMBRICO PARA GIRAR EL BOMBO';
     } else {
       spinBtnLabel.textContent = 'GIRAR BOMBO Y SACAR BOLA';
     }
@@ -1434,14 +1489,15 @@
   }
 
   function closeAllModals() {
-    [configModal, boardModal, podiumModal].forEach(closeModal);
+    [configModal, boardModal, podiumModal, installModal].filter(Boolean).forEach(closeModal);
   }
 
   function isAnyModalOpen() {
     return (
       configModal.classList.contains('open') ||
       boardModal.classList.contains('open') ||
-      podiumModal.classList.contains('open')
+      podiumModal.classList.contains('open') ||
+      (installModal && installModal.classList.contains('open'))
     );
   }
 
@@ -1464,6 +1520,7 @@
     inputRangeMax.value = state.rangeMax;
     inputExcluded.value = state.excludedText || '';
     inputParticipants.value = state.participantsText || '';
+    if (toggleMouseMode) toggleMouseMode.checked = Boolean(state.mouseModeEnabled);
     toggleSound.checked = state.soundEnabled;
     toggleVoice.checked = state.voiceEnabled;
 
@@ -1621,6 +1678,7 @@
     state.clubTitle = inputClubTitle.value.trim() || 'Capi Club · Club Náutico';
     state.clubSubtitle = inputClubSubtitle.value.trim() || 'Cena Navidad 2026 · Sorteo Regalos Náuticos';
     state.drawOrder = draftOrder;
+    if (toggleMouseMode) state.mouseModeEnabled = toggleMouseMode.checked;
     state.soundEnabled = toggleSound.checked;
     state.voiceEnabled = toggleVoice.checked;
     state.dinnerGuests = newGuests;
@@ -1833,10 +1891,60 @@
     }
 
     // Botones flotantes en Modo Proyector
+    const projMouseBtn = document.getElementById('projMouseBtn');
+    if (projMouseBtn) projMouseBtn.addEventListener('click', () => toggleWirelessMouseMode(true));
     document.getElementById('exitProjectorBtn').addEventListener('click', toggleProjectorMode);
     document.getElementById('projConfigBtn').addEventListener('click', () => openConfigModal());
     document.getElementById('projPodiumBtn').addEventListener('click', openPodiumModal);
     document.getElementById('projFullscreenBtn').addEventListener('click', toggleFullscreen);
+
+    // Toggle Modo Ratón Inalámbrico (Comensales)
+    if (mouseModeBtn) {
+      mouseModeBtn.addEventListener('click', () => toggleWirelessMouseMode(true));
+    }
+
+    // Hacer clic directamente sobre el bombo también gira y saca bola
+    drumCanvas.addEventListener('click', () => {
+      if (phase === 'idle' && !isAnyModalOpen()) {
+        startDrawSequence();
+      }
+    });
+
+    // Disparo global con ratón inalámbrico (izquierdo, derecho o rueda) para hacer participar a los comensales
+    window.addEventListener('contextmenu', (e) => {
+      if (state.mouseModeEnabled && !isAnyModalOpen()) {
+        e.preventDefault();
+      }
+    });
+
+    window.addEventListener('mousedown', (e) => {
+      if (!state.mouseModeEnabled) return;
+      if (isAnyModalOpen()) return;
+      if (e.button !== 0 && e.button !== 1 && e.button !== 2) return;
+
+      if (phase === 'revealed') {
+        if (e.button === 0 && e.target.closest('#confirmWinnerBtn, #absentRedrawBtn')) {
+          return;
+        }
+        // Protección de 2 segundos para evitar que un doble clic nervioso cierre al ganador
+        if (performance.now() - revealOpenedAt > 2000) {
+          e.preventDefault();
+          confirmWinnerAndContinue();
+        }
+        return;
+      }
+
+      if (phase !== 'idle') return;
+
+      if (e.button === 0) {
+        if (e.target.closest('button, a, input, textarea, select, label, .prize-card, .lab-topbar, .projector-floating-tools, #stageAttendeesWidget, #drumCanvas')) {
+          return;
+        }
+      }
+
+      e.preventDefault();
+      startDrawSequence();
+    });
 
     muteBtn.addEventListener('click', () => {
       state.soundEnabled = !state.soundEnabled;
@@ -1913,7 +2021,7 @@
       });
     });
 
-    [configModal, boardModal, podiumModal].forEach((modal) => {
+    [configModal, boardModal, podiumModal, installModal].filter(Boolean).forEach((modal) => {
       modal.addEventListener('click', (e) => {
         if (e.target === modal) closeModal(modal);
       });
@@ -1946,11 +2054,27 @@
       });
     });
 
+    const addNavajitaBtn = document.getElementById('addNavajitaBtn');
+    if (addNavajitaBtn) {
+      addNavajitaBtn.addEventListener('click', () => {
+        const navCount = draftPrizes.filter((p) => /keyunity|navajita/i.test(p.title)).length + 1;
+        draftPrizes.push({
+          id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          title: `KeyUnity KK06 Mini EDC (#${navCount})`,
+          desc: 'Navaja pequeña plegable de titanio con orificio para llavero náutico',
+          image: 'assets/premio-navaja-keyunity.jpg',
+          winner: null
+        });
+        renderPrizesEditor();
+      });
+    }
+
     document.getElementById('addPrizeBtn').addEventListener('click', () => {
       draftPrizes.push({
         id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         title: `Premio Especial ${draftPrizes.length + 1}`,
         desc: '',
+        image: null,
         winner: null
       });
       renderPrizesEditor();
@@ -1992,7 +2116,7 @@
     });
 
     document.getElementById('factoryResetBtn').addEventListener('click', () => {
-      if (confirm('¿Restaurar los 4 premios oficiales de la Cena de Navidad 2026 de Capi Club con sus fotos y 60 asistentes?')) {
+      if (confirm('¿Restaurar los 6 premios oficiales de la Cena de Navidad 2026 de Capi Club (incluyendo las 3 navajitas pequeñas) con sus fotos y 60 asistentes?')) {
         state = createDefaultState();
         saveState();
         syncWasmDrum();
@@ -2037,6 +2161,9 @@
       if (key === 'r' && phase === 'revealed' && performance.now() - revealOpenedAt > 500) {
         e.preventDefault();
         handleAbsentAndRedraw();
+      } else if (key === 'w') {
+        e.preventDefault();
+        toggleWirelessMouseMode(true);
       } else if (key === 'p') {
         e.preventDefault();
         toggleProjectorMode();
@@ -2065,10 +2192,105 @@
   }
 
   // ================================================================
+  // INSTALACIÓN PWA + SERVICE WORKER OFFLINE
+  // ================================================================
+  function initPwaInstall() {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch((err) => {
+        console.warn('Service Worker no registrado:', err);
+      });
+    }
+
+    const installAppBtn = document.getElementById('installAppBtn');
+    const installModalBody = document.getElementById('installModalBody');
+    if (!installAppBtn || !installModal || !installModalBody) return;
+
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
+
+    if (isStandalone) {
+      installAppBtn.style.display = 'none';
+      return;
+    }
+
+    let deferredPrompt = null;
+    const isIos =
+      /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    if (isIos) {
+      installAppBtn.style.display = 'inline-flex';
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installAppBtn.style.display = 'inline-flex';
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      installAppBtn.style.display = 'none';
+      closeModal(installModal);
+      showToast('App instalada correctamente · Disponible sin conexión');
+    });
+
+    function openInstallGuide() {
+      if (isIos) {
+        installModalBody.innerHTML = `
+          <div class="install-step">
+            <span class="install-step-num">1</span>
+            <div>Pulsa el botón <strong>Compartir</strong> (cuadrado con flecha hacia arriba) en la barra de Safari.</div>
+          </div>
+          <div class="install-step">
+            <span class="install-step-num">2</span>
+            <div>Desliza hacia abajo y selecciona <strong>«Añadir a pantalla de inicio»</strong>.</div>
+          </div>
+          <div class="install-step">
+            <span class="install-step-num">3</span>
+            <div>Abre <strong>Capi Club</strong> desde el nuevo icono: funcionará a pantalla completa y sin conexión a internet.</div>
+          </div>
+        `;
+      } else {
+        installModalBody.innerHTML = `
+          <div class="install-step">
+            <span class="install-step-num">1</span>
+            <div>Abre el menú del navegador (<strong>⋮</strong> en Chrome/Edge o el icono de instalación en la barra de direcciones).</div>
+          </div>
+          <div class="install-step">
+            <span class="install-step-num">2</span>
+            <div>Pulsa en <strong>«Instalar Capi Club»</strong> o <strong>«Añadir a pantalla de inicio»</strong>.</div>
+          </div>
+          <div class="install-step">
+            <span class="install-step-num">3</span>
+            <div>Podrás abrir el bombo directamente desde el escritorio del portátil del proyector aunque no haya Wi-Fi en el club.</div>
+          </div>
+        `;
+      }
+      openModal(installModal);
+    }
+
+    installAppBtn.addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          installAppBtn.style.display = 'none';
+        }
+        deferredPrompt = null;
+      } else {
+        openInstallGuide();
+      }
+    });
+  }
+
+  // ================================================================
   // ARRANQUE DEL MOTOR RUST WASM
   // ================================================================
   async function init() {
     bindEvents();
+    initPwaInstall();
     resizeDrumCanvas();
 
     try {

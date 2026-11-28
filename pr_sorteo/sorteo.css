@@ -2281,3 +2281,200 @@ kbd {
   height: 100%;
   object-fit: cover;
 }
+
+/* ================================================================
+   PWA INSTALABLE + MODO RATÓN INALÁMBRICO (COMENSALES)
+   ================================================================ */
+.install-app-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(245, 158, 11, 0.14));
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+  padding: 0.46rem 0.92rem;
+  border-radius: 100px;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.install-app-btn:hover {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.32), rgba(245, 158, 11, 0.24));
+  transform: translateY(-1px);
+}
+
+.drum-viewport {
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.drum-viewport.mouse-ready {
+  border-color: rgba(251, 191, 36, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(251, 191, 36, 0.2), 0 24px 48px -20px rgba(0, 0, 0, 0.75);
+}
+
+#drumCanvas {
+  cursor: pointer;
+}
+
+.mouse-mode-banner {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.85rem;
+  transform: translateY(-6px);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(12, 20, 36, 0.9);
+  border: 1px solid rgba(251, 191, 36, 0.48);
+  color: #fde68a;
+  padding: 0.36rem 0.85rem;
+  border-radius: 100px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+}
+
+body.wireless-mouse-mode .mouse-mode-banner {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.mouse-pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-gold);
+  box-shadow: 0 0 10px var(--accent-gold);
+  animation: pulseDot 1.4s ease-in-out infinite;
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.75); }
+}
+
+body.wireless-mouse-mode .floating-mini-btn#projMouseBtn {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+.stage-secondary-left {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.mouse-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  background: rgba(8, 13, 24, 0.85);
+  border: 1px solid var(--glass-border);
+  color: var(--text-secondary);
+  padding: 0.34rem 0.72rem;
+  border-radius: 10px;
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mouse-mode-toggle strong {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  padding: 0.08rem 0.38rem;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-muted);
+}
+
+.mouse-mode-toggle:hover {
+  color: var(--text-primary);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.mouse-mode-toggle.active {
+  background: rgba(251, 191, 36, 0.14);
+  border-color: rgba(251, 191, 36, 0.52);
+  color: #fde68a;
+}
+
+.mouse-mode-toggle.active strong {
+  background: var(--accent-gold);
+  color: #1c1002;
+}
+
+.prizes-editor-actions {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.btn-small-gold {
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.38);
+  color: #fde68a;
+  padding: 0.35rem 0.78rem;
+  border-radius: 8px;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-small-gold:hover {
+  background: rgba(251, 191, 36, 0.24);
+}
+
+.modal-install {
+  max-width: 520px;
+}
+
+.install-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.install-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.install-step strong {
+  color: var(--text-primary);
+}
+
+.install-step-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(0, 245, 212, 0.16);
+  border: 1px solid rgba(0, 245, 212, 0.4);
+  color: var(--accent-cyan);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+

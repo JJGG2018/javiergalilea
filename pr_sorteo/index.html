@@ -7,7 +7,13 @@
   <meta name="description" content="Bombo digital tipo bingo con física en tiempo real en Rust WebAssembly para sorteos en proyector del Club Náutico Capi Club.">
   <link rel="canonical" href="https://javiergalilea.es/pr_sorteo/">
   <meta name="theme-color" content="#050811">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚓</text></svg>">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Capi Club">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -43,6 +49,15 @@
         <span class="stat-pill">Bombo: <strong id="topRemaining">60/60</strong></span>
         <span class="stat-pill stat-wasm">WASM: <strong id="wasmSizeLabel">5.7 KB</strong></span>
       </div>
+
+      <button id="installAppBtn" class="install-app-btn" title="Instalar Bombo Capi Club como aplicación sin conexión" style="display:none;">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span>Instalar App</span>
+      </button>
 
       <button id="openConfigBtn" class="action-pill-btn" title="Configurar premios y bolas (C)">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
@@ -103,6 +118,7 @@
 
   <!-- Botón discreto para restaurar controles en Modo Proyector -->
   <div class="projector-floating-tools" id="projectorTools">
+    <button id="projMouseBtn" class="floating-mini-btn" title="Modo Ratón Inalámbrico para comensales (W)">🖱️</button>
     <button id="exitProjectorBtn" class="floating-mini-btn" title="Mostrar barra superior (P)">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -145,7 +161,7 @@
         <div class="status-divider"></div>
         <div class="status-metric">
           <span class="metric-label">PREMIOS</span>
-          <strong class="metric-value" id="stagePrizeProgress">0 / 4</strong>
+          <strong class="metric-value" id="stagePrizeProgress">0 / 6</strong>
         </div>
       </div>
     </section>
@@ -157,21 +173,25 @@
         <!-- Banner del premio actual en juego -->
         <div class="active-prize-banner" id="activePrizeBanner">
           <div class="active-prize-thumb-box" id="activePrizeThumbBox">
-            <img id="activePrizePhoto" src="assets/premio-anemometro.jpg" alt="Premio en juego" class="active-prize-photo">
+            <img id="activePrizePhoto" src="assets/premio-navaja-keyunity.jpg" alt="Premio en juego" class="active-prize-photo">
           </div>
           <div class="active-prize-text-wrap">
             <div class="active-prize-meta">
-              <span class="prize-rank-tag" id="activePrizeRank">1.º PREMIO · GRAN PREMIO</span>
+              <span class="prize-rank-tag" id="activePrizeRank">6.º PREMIO</span>
               <span class="prize-live-state" id="activePrizeState">EN JUEGO AHORA</span>
             </div>
-            <h2 class="active-prize-title" id="activePrizeTitle">Davis Anemómetro Turbo-Meter</h2>
-            <p class="active-prize-desc" id="activePrizeDesc">Mide la velocidad del viento con precisión marina</p>
+            <h2 class="active-prize-title" id="activePrizeTitle">KeyUnity KK06 Mini EDC (1 de 3)</h2>
+            <p class="active-prize-desc" id="activePrizeDesc">Navaja pequeña plegable de titanio con orificio para llavero náutico</p>
           </div>
         </div>
 
         <!-- Lienzo del Bombo de Bingo en tiempo real -->
         <div class="drum-viewport" id="drumViewport">
           <canvas id="drumCanvas"></canvas>
+          <div class="mouse-mode-banner" id="mouseModeBanner" aria-live="polite">
+            <span class="mouse-pulse"></span>
+            <span>MODO COMENSALES · Pulsa el ratón inalámbrico para sacar bola</span>
+          </div>
           <div class="drum-status-toast" id="drumStatusToast" aria-live="polite"></div>
         </div>
 
@@ -188,14 +208,25 @@
           </button>
 
           <div class="stage-secondary-row">
-            <div class="speed-selector" role="group" aria-label="Duración del suspense">
-              <button class="speed-chip" data-duration="2400">Rápido</button>
-              <button class="speed-chip active" data-duration="4200">Clásico</button>
-              <button class="speed-chip" data-duration="6200">Suspense</button>
+            <div class="stage-secondary-left">
+              <div class="speed-selector" role="group" aria-label="Duración del suspense">
+                <button class="speed-chip" data-duration="2400">Rápido</button>
+                <button class="speed-chip active" data-duration="4200">Clásico</button>
+                <button class="speed-chip" data-duration="6200">Suspense</button>
+              </div>
+
+              <button id="mouseModeBtn" class="mouse-mode-toggle" title="Activa el disparo con cualquier botón del ratón inalámbrico para pasarlo a los comensales (W)">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <rect x="6" y="3" width="12" height="18" rx="6"></rect>
+                  <line x1="12" y1="7" x2="12" y2="11"></line>
+                </svg>
+                <span>Ratón inalámbrico</span>
+                <strong id="mouseModeBadge">OFF</strong>
+              </button>
             </div>
 
             <div class="presenter-hint">
-              <kbd>Espacio</kbd> Sortear · <kbd>P</kbd> Proyector · <kbd>F</kbd> Pantalla completa
+              <kbd>Espacio</kbd> Sortear · <kbd>W</kbd> Ratón · <kbd>P</kbd> Proyector · <kbd>F</kbd> Completa
             </div>
           </div>
         </div>
@@ -289,7 +320,7 @@
       <div class="config-tabs" role="tablist">
         <button class="config-tab active" data-tab="tabPrizes">🏆 Premios y Club</button>
         <button class="config-tab" data-tab="tabPool">🎱 Bombo y Bolas</button>
-        <button class="config-tab" data-tab="tabAudio">🔊 Audio y Acta</button>
+        <button class="config-tab" data-tab="tabAudio">🔊 Audio, Ratón y Acta</button>
       </div>
 
       <div class="modal-body">
@@ -302,7 +333,7 @@
             </div>
             <div class="form-field">
               <label for="inputClubSubtitle">Subtítulo del Evento</label>
-              <input type="text" id="inputClubSubtitle" value="Gran Sorteo de Socios" maxlength="80">
+              <input type="text" id="inputClubSubtitle" value="Cena Navidad 2026 · Sorteo Regalos Náuticos" maxlength="80">
             </div>
           </div>
 
@@ -319,8 +350,11 @@
           </div>
 
           <div class="prizes-editor-header">
-            <label>Lista de Premios (<span id="editorPrizeCount">5</span>)</label>
-            <button type="button" id="addPrizeBtn" class="btn-small-accent">+ Añadir Premio</button>
+            <label>Lista de Premios (<span id="editorPrizeCount">6</span>)</label>
+            <div class="prizes-editor-actions">
+              <button type="button" id="addNavajitaBtn" class="btn-small-gold">+ Navajita KeyUnity</button>
+              <button type="button" id="addPrizeBtn" class="btn-small-accent">+ Añadir Premio</button>
+            </div>
           </div>
           <div class="prizes-editor-list" id="prizesEditorList">
             <!-- Filas editables generadas por JS -->
@@ -433,9 +467,17 @@
           </p>
         </div>
 
-        <!-- TAB 3: AUDIO, VOZ Y ACTA -->
+        <!-- TAB 3: AUDIO, RATÓN, VOZ Y ACTA -->
         <div class="tab-panel" id="tabAudio">
           <div class="toggle-list">
+            <label class="toggle-row">
+              <div>
+                <strong>Modo Ratón Inalámbrico (Comensales)</strong>
+                <span>Permite sacar bola pulsando cualquier botón del ratón inalámbrico (izquierdo, derecho o rueda) desde cualquier punto de la pantalla</span>
+              </div>
+              <input type="checkbox" id="toggleMouseMode">
+            </label>
+
             <label class="toggle-row">
               <div>
                 <strong>Sonido del bombo y fanfarria</strong>
@@ -461,7 +503,7 @@
               🔄 Reiniciar sorteo (devolver bolas)
             </button>
             <button type="button" id="factoryResetBtn" class="btn-utility btn-danger">
-              ⚓ Restaurar ejemplo Capi Club
+              ⚓ Restaurar los 6 premios oficiales (incl. 3 navajitas)
             </button>
           </div>
         </div>
@@ -480,7 +522,7 @@
       <div class="modal-header">
         <div>
           <h2 id="boardModalTitle">Tablero de Bolas en el Bombo</h2>
-          <p id="boardSummaryText">90 en el bombo · 0 premiadas · 0 ausentes</p>
+          <p id="boardSummaryText">60 en el bombo · 0 premiadas · 0 ausentes</p>
         </div>
         <button class="modal-close-btn" data-close-modal="boardModal" aria-label="Cerrar">✕</button>
       </div>
@@ -501,7 +543,7 @@
       <div class="podium-header">
         <span class="podium-badge">CUADRO DE HONOR OFICIAL</span>
         <h2 id="podiumModalTitle">Ganadores · Capi Club</h2>
-        <p id="podiumSubtitle">Gran Sorteo de Socios</p>
+        <p id="podiumSubtitle">Cena Navidad 2026 · Sorteo Regalos Náuticos</p>
         <button class="modal-close-btn podium-close" data-close-modal="podiumModal" aria-label="Cerrar">✕</button>
       </div>
       <div class="modal-body">
@@ -510,6 +552,25 @@
       <div class="modal-footer podium-footer">
         <button type="button" id="podiumExportBtn" class="btn-secondary-modal">📄 Descargar Acta (.txt)</button>
         <button type="button" class="btn-primary-modal" data-close-modal="podiumModal">Volver al Bombo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GUÍA DE INSTALACIÓN PWA -->
+  <div class="modal-backdrop" id="installModal" aria-hidden="true">
+    <div class="modal-sheet modal-install" role="dialog" aria-labelledby="installModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="installModalTitle">Instalar Bombo Capi Club</h2>
+          <p>Instálalo en tu portátil, tablet o móvil para usarlo a pantalla completa y 100% sin conexión.</p>
+        </div>
+        <button class="modal-close-btn" data-close-modal="installModal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="install-steps" id="installModalBody"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-primary-modal" data-close-modal="installModal">Entendido</button>
       </div>
     </div>
   </div>

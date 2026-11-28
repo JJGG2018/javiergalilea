@@ -119,10 +119,13 @@ javiergalilea/
 │   ├── engine.wasm       # Motor geodésico, rumbo relativo y ETA en Rust WASM
 │   └── engine/           # Crate de Rust autónomo (lib.rs, Cargo.toml)
 │
-└── pr_sorteo/            # [Subproyecto 15: Bombo Digital Náutico · Capi Club (WASM)]
+└── pr_sorteo/            # [Subproyecto 15: Bombo Digital Náutico · Capi Club (PWA + WASM)]
     ├── index.html        # Escenario de proyector para sorteos del Club Náutico Capi Club
     ├── sorteo.css        # Interfaz Cyber Dark náutica, spotlight ganador y Modo Proyector
-    ├── sorteo.js         # Render 3D del bombo, Web Audio procedural, premios, acta y atajos
+    ├── sorteo.js         # Render 3D, Web Audio, modo ratón inalámbrico para comensales y PWA
+    ├── manifest.json     # Manifiesto PWA instalable con iconos propios (180/192/512/maskable)
+    ├── sw.js             # Service Worker con caché offline completa (incl. logo y fotos)
+    ├── assets/           # Logo oficial de Capi Club y fotografías de los premios náuticos
     ├── engine.wasm       # Motor de físicas 2D del bombo y sorteo equiprobable en Rust WASM
     └── engine/           # Crate de Rust autónomo (lib.rs, Cargo.toml)
 ```
