@@ -119,14 +119,21 @@ javiergalilea/
 │   ├── engine.wasm       # Motor geodésico, rumbo relativo y ETA en Rust WASM
 │   └── engine/           # Crate de Rust autónomo (lib.rs, Cargo.toml)
 │
-└── pr_sorteo/            # [Subproyecto 15: Bombo Digital Náutico · Capi Club (PWA + WASM)]
-    ├── index.html        # Escenario de proyector para sorteos del Club Náutico Capi Club
-    ├── sorteo.css        # Interfaz Cyber Dark náutica, spotlight ganador y Modo Proyector
-    ├── sorteo.js         # Render 3D, Web Audio, modo ratón inalámbrico para comensales y PWA
-    ├── manifest.json     # Manifiesto PWA instalable con iconos propios (180/192/512/maskable)
-    ├── sw.js             # Service Worker con caché offline completa (incl. logo y fotos)
-    ├── assets/           # Logo oficial de Capi Club y fotografías de los premios náuticos
-    ├── engine.wasm       # Motor de físicas 2D del bombo y sorteo equiprobable en Rust WASM
+├── pr_sorteo/            # [Subproyecto 15: Bombo Digital Náutico · Capi Club (PWA + WASM)]
+│   ├── index.html        # Escenario de proyector para sorteos del Club Náutico Capi Club
+│   ├── sorteo.css        # Interfaz Cyber Dark náutica, spotlight ganador y Modo Proyector
+│   ├── sorteo.js         # Render 3D, Web Audio, modo ratón inalámbrico para comensales y PWA
+│   ├── manifest.json     # Manifiesto PWA instalable con iconos propios (180/192/512/maskable)
+│   ├── sw.js             # Service Worker con caché offline completa (incl. logo y fotos)
+│   ├── assets/           # Logo oficial de Capi Club y fotografías de los premios náuticos
+│   ├── engine.wasm       # Motor de físicas 2D del bombo y sorteo equiprobable en Rust WASM
+│   └── engine/           # Crate de Rust autónomo (lib.rs, Cargo.toml)
+│
+└── pr_salvapantallas/    # [Subproyecto 16: Salvapantallas · Galería Pantalla Completa (WASM)]
+    ├── index.html        # Experiencia a pantalla completa con HUD auto-ocultable y reloj discreto
+    ├── salvapantallas.css # Diseño obsidian glass, modo inactivo sin cursor y dock extensible
+    ├── salvapantallas.js # Registro modular de escenas (Aurora, Estelar, Lluvia, Abismo) y carrusel
+    ├── engine.wasm       # Motor procedural de las 4 escenas en Rust WASM (11 KB)
     └── engine/           # Crate de Rust autónomo (lib.rs, Cargo.toml)
 ```
 

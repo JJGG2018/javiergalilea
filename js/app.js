@@ -1178,6 +1178,111 @@
     requestAnimationFrame(draw);
   }
 
+  // --- 17. MINIATURA VIVA: SALVAPANTALLAS GALERÍA (P16) ---
+  function initThumbSalvapantallas() {
+    const canvas = document.getElementById('thumbSalvapantallas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    const stars = [];
+    for (let i = 0; i < 36; i++) {
+      stars.push({
+        x: Math.random(),
+        y: Math.random() * 0.78,
+        r: Math.random() * 1.2 + 0.4,
+        p: Math.random() * Math.PI * 2
+      });
+    }
+
+    function draw(now) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (canvas.width !== Math.floor(rect.width)) {
+        canvas.width = Math.floor(rect.width);
+        canvas.height = Math.floor(rect.height);
+      }
+      const w = canvas.width;
+      const h = canvas.height;
+      const t = now * 0.0014;
+
+      // Cielo ártico degradado
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#020712');
+      bg.addColorStop(0.65, '#041828');
+      bg.addColorStop(1, '#02070e');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Estrellas suaves
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2 + s.p));
+        ctx.fillStyle = `rgba(226, 240, 255, ${a.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Cortinas de aurora boreales en miniatura
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const cols = 38;
+      const cw = w / cols;
+      const ribbons = [
+        { base: 0.42, col: [0, 245, 184], spd: 1.0, ph: 0 },
+        { base: 0.54, col: [56, 189, 248], spd: -0.75, ph: 1.8 }
+      ];
+      for (let r = 0; r < ribbons.length; r++) {
+        const rb = ribbons[r];
+        for (let i = 0; i <= cols; i++) {
+          const u = i / cols;
+          const x = u * w;
+          const yBase =
+            h * rb.base +
+            Math.sin(u * 5.2 + t * rb.spd + rb.ph) * 18 +
+            Math.cos(u * 9.0 - t * 1.1) * 7;
+          const ch = h * (0.28 + 0.14 * Math.sin(u * 6 - t + rb.ph));
+          const edge = Math.sin(u * Math.PI);
+          const a = edge * 0.24;
+          const g = ctx.createLinearGradient(x, yBase + 6, x, yBase - ch);
+          g.addColorStop(0, `rgba(${rb.col[0]}, ${rb.col[1]}, ${rb.col[2]}, 0)`);
+          g.addColorStop(0.22, `rgba(${rb.col[0]}, ${rb.col[1]}, ${rb.col[2]}, ${a.toFixed(3)})`);
+          g.addColorStop(1, `rgba(${rb.col[0]}, ${rb.col[1]}, ${rb.col[2]}, 0)`);
+          ctx.fillStyle = g;
+          ctx.fillRect(x - cw * 0.7, yBase - ch, cw * 1.4, ch + 6);
+        }
+      }
+      ctx.restore();
+
+      // Silueta de horizonte montañoso
+      ctx.fillStyle = '#02060c';
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      for (let x = 0; x <= w; x += 14) {
+        const u = x / Math.max(1, w);
+        const peak =
+          h * 0.84 -
+          (Math.sin(u * 9.5 + 0.7) * 8 + Math.cos(u * 18) * 4 + 8);
+        ctx.lineTo(x, peak);
+      }
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Pequeña insignia de 4 escenas en la esquina inferior
+      const dots = ['#00f5d4', '#bae6fd', '#10f5a0', '#38bdf8'];
+      const activeDot = Math.floor(now / 1800) % 4;
+      for (let d = 0; d < 4; d++) {
+        ctx.fillStyle = d === activeDot ? dots[d] : 'rgba(148, 163, 184, 0.32)';
+        ctx.beginPath();
+        ctx.arc(w * 0.5 - 18 + d * 12, h - 12, d === activeDot ? 3.2 : 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+  }
+
   // Iniciar
   initAmbient();
   initThumbParticles();
@@ -1195,4 +1300,5 @@
   initThumbRadares();
   initThumbRadarAlert();
   initThumbSorteo();
+  initThumbSalvapantallas();
 })();

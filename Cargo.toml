@@ -15,6 +15,7 @@ members = [
   "pr_radares/engine",
   "pr_radar_alert/engine",
   "pr_sorteo/engine",
+  "pr_salvapantallas/engine",
 ]
 resolver = "2"
 

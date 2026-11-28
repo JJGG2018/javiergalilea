@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Salvapantallas — Galería Pantalla Completa · Javier Galilea</title>
+  <meta name="description" content="Colección extensible de salvapantallas interactivos a pantalla completa impulsados por Rust WebAssembly: Aurora Boreal, Viaje Estelar, Lluvia Digital y Abismo Vivo.">
+  <link rel="canonical" href="https://javiergalilea.es/pr_salvapantallas/">
+  <meta name="theme-color" content="#02050a">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖥️</text></svg>">
+  <link rel="stylesheet" href="salvapantallas.css">
+</head>
+<body>
+  <!-- Lienzo principal 100% pantalla completa -->
+  <canvas id="screensaverCanvas" aria-label="Lienzo de salvapantallas a pantalla completa"></canvas>
+
+  <!-- Velo sutil para transiciones suaves entre escenas -->
+  <div id="transitionVeil" class="transition-veil" aria-hidden="true"></div>
+
+  <!-- Aviso flotante discreto al cambiar de escena -->
+  <div id="sceneToast" class="scene-toast" role="status" aria-live="polite">
+    <span class="toast-index" id="toastIndex">01</span>
+    <div class="toast-copy">
+      <strong id="toastTitle">Aurora Boreal</strong>
+      <span id="toastSubtitle">Cortinas de luz polar sobre horizonte ártico</span>
+    </div>
+  </div>
+
+  <!-- Reloj discreto opcional en esquina (visible incluso con HUD oculto) -->
+  <div id="cornerClock" class="corner-clock hidden" aria-label="Reloj ambiental">
+    <div class="corner-clock-time" id="cornerClockTime">00:00</div>
+    <div class="corner-clock-date" id="cornerClockDate"></div>
+  </div>
+
+  <!-- Barra superior flotante (se oculta automáticamente tras inactividad) -->
+  <header id="topbar" class="topbar">
+    <div class="topbar-group">
+      <a href="../" class="glass-pill back-link" title="Volver a javiergalilea.es">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>javiergalilea.es</span>
+      </a>
+
+      <div class="glass-pill title-pill">
+        <span class="exp-code">EXP #16</span>
+        <h1>Salvapantallas</h1>
+      </div>
+    </div>
+
+    <div class="topbar-group">
+      <div class="glass-pill telemetry-pill" title="Rendimiento y motor activo">
+        <span><strong id="fpsValue">60</strong> FPS</span>
+        <span class="sep">·</span>
+        <span id="engineBadge">WASM</span>
+        <span id="wakeBadge" class="wake-indicator hidden" title="Pantalla mantenida activa (Wake Lock)">· ACTIVA</span>
+      </div>
+
+      <button id="pauseBtn" class="icon-btn" type="button" title="Pausar / Reanudar (Espacio)" aria-label="Pausar o reanudar animación">
+        <svg id="pauseIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+          <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+        </svg>
+        <svg id="playIcon" class="hidden" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="6 4 20 12 6 20 6 4"></polygon>
+        </svg>
+      </button>
+
+      <button id="clockToggleBtn" class="icon-btn" type="button" title="Mostrar / Ocultar reloj discreto (C)" aria-label="Mostrar u ocultar reloj discreto">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <polyline points="12 7 12 12 15.5 14"></polyline>
+        </svg>
+      </button>
+
+      <button id="hideHudBtn" class="icon-btn" type="button" title="Ocultar interfaz ahora (H)" aria-label="Ocultar interfaz ahora">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+          <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+          <line x1="1" y1="1" x2="23" y2="23"></line>
+        </svg>
+      </button>
+
+      <button id="fullscreenBtn" class="primary-pill-btn" type="button" title="Alternar pantalla completa (F o doble clic)">
+        <svg id="fsEnterIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <polyline points="9 21 3 21 3 15"></polyline>
+          <line x1="21" y1="3" x2="14" y2="10"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>
+        <svg id="fsExitIcon" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="4 14 10 14 10 20"></polyline>
+          <polyline points="20 10 14 10 14 4"></polyline>
+          <line x1="14" y1="10" x2="21" y2="3"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>
+        <span id="fullscreenLabel">Pantalla completa</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Dock inferior flotante (selector de escenas + ajustes) -->
+  <aside id="controlDock" class="control-dock" aria-label="Controles del salvapantallas">
+    <!-- Barra de progreso del carrusel automático -->
+    <div class="carousel-track" aria-hidden="true">
+      <div id="carouselProgress" class="carousel-progress"></div>
+    </div>
+
+    <!-- Fila 1: Galería extensible de salvapantallas -->
+    <div class="dock-scenes-row">
+      <button id="prevSceneBtn" class="nav-arrow-btn" type="button" title="Escena anterior (←)" aria-label="Escena anterior">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+
+      <div id="sceneList" class="scene-list" role="tablist" aria-label="Opciones de salvapantallas">
+        <!-- Generado dinámicamente desde SCENE_REGISTRY -->
+      </div>
+
+      <button id="nextSceneBtn" class="nav-arrow-btn" type="button" title="Escena siguiente (→)" aria-label="Escena siguiente">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Fila 2: Ajustes en vivo -->
+    <div class="dock-params-row">
+      <div class="param-block">
+        <span class="param-label">Atmósfera</span>
+        <div id="paletteGroup" class="segmented-group" role="group" aria-label="Paleta de color">
+          <!-- Generado dinámicamente según la escena activa -->
+        </div>
+      </div>
+
+      <div class="param-block param-slider">
+        <label class="param-label" for="speedSlider">
+          <span>Velocidad</span>
+          <strong id="speedValue">1.0×</strong>
+        </label>
+        <input id="speedSlider" type="range" min="0.3" max="2.4" step="0.1" value="1.0">
+      </div>
+
+      <div class="param-block param-slider">
+        <label class="param-label" for="intensitySlider">
+          <span>Intensidad</span>
+          <strong id="intensityValue">Normal</strong>
+        </label>
+        <input id="intensitySlider" type="range" min="0.5" max="1.6" step="0.1" value="1.0">
+      </div>
+
+      <div class="param-block">
+        <span class="param-label">Carrusel auto</span>
+        <div id="carouselGroup" class="segmented-group" role="group" aria-label="Rotación automática">
+          <button class="seg-btn active" type="button" data-interval="0">Off</button>
+          <button class="seg-btn" type="button" data-interval="30">30s</button>
+          <button class="seg-btn" type="button" data-interval="60">1m</button>
+          <button class="seg-btn" type="button" data-interval="180">3m</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="dock-footer-hint">
+      <span>Doble clic o <kbd>F</kbd> pantalla completa</span>
+      <span>·</span>
+      <span><kbd>1</kbd>–<kbd>4</kbd> o <kbd>←</kbd><kbd>→</kbd> cambiar escena</span>
+      <span>·</span>
+      <span><kbd>Espacio</kbd> pausa</span>
+      <span>·</span>
+      <span><kbd>C</kbd> reloj</span>
+      <span>·</span>
+      <span><kbd>H</kbd> ocultar HUD</span>
+    </div>
+  </aside>
+
+  <script src="salvapantallas.js"></script>
+</body>
+</html>

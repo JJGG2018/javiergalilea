@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   build-and-verify:
-    name: "🔍 Verificar 15 Proyectos, Binarios WASM y Empaquetar"
+    name: "🔍 Verificar 16 Proyectos, Binarios WASM y Empaquetar"
     runs-on: ubuntu-latest
     steps:
       - name: "📥 Descargar código fuente del repositorio"
@@ -67,6 +67,7 @@ jobs:
           check_project "13" "Radares DGT & Cinemómetros" "pr_radares"
           check_project "14" "Radar Alert Móvil & Tablet" "pr_radar_alert"
           check_project "15" "Bombo Digital Sorteo Capi Club" "pr_sorteo"
+          check_project "16" "Salvapantallas · Galería Fullscreen" "pr_salvapantallas"
 
       - name: "⚙️ Configurar entorno de GitHub Pages"
         uses: actions/configure-pages@v5
