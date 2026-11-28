@@ -132,9 +132,11 @@ javiergalilea/
 └── pr_salvapantallas/    # [Subproyecto 16: Salvapantallas · Galería Pantalla Completa (WASM)]
     ├── index.html        # Experiencia a pantalla completa con HUD auto-ocultable y reloj discreto
     ├── salvapantallas.css # Diseño obsidian glass, modo inactivo sin cursor y dock extensible
-    ├── salvapantallas.js # Registro modular de escenas (Aurora, Estelar, Lluvia, Abismo) y carrusel
-    ├── engine.wasm       # Motor procedural de las 4 escenas en Rust WASM (11 KB)
-    └── engine/           # Crate de Rust autónomo (lib.rs, Cargo.toml)
+    ├── salvapantallas.js # Motor principal: registro dinámico, WASM loader, Wake Lock y carrusel
+    ├── GUIA_PRACTICAS.md # Retos guiados paso a paso para practicar JS/Canvas y Rust/WASM
+    ├── scenes/           # 7 escenas independientes + _plantilla_practica.js para crear nuevas
+    ├── engine.wasm       # Motor procedural modular de las 7 escenas en Rust WASM (21 KB)
+    └── engine/           # Crate de Rust modular (math.rs + un módulo .rs por escena)
 ```
 
 ---

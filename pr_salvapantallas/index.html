@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Salvapantallas — Galería Pantalla Completa · Javier Galilea</title>
-  <meta name="description" content="Colección extensible de salvapantallas interactivos a pantalla completa impulsados por Rust WebAssembly: Aurora Boreal, Viaje Estelar, Lluvia Digital y Abismo Vivo.">
+  <meta name="description" content="Colección extensible de salvapantallas interactivos a pantalla completa impulsados por Rust WebAssembly: Aurora Boreal, Viaje Estelar, Lluvia Digital, Abismo Vivo, Cristal Nocturno, Campos de Seda y Topografía Viva.">
   <link rel="canonical" href="https://javiergalilea.es/pr_salvapantallas/">
   <meta name="theme-color" content="#02050a">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖥️</text></svg>">
@@ -165,7 +165,7 @@
     <div class="dock-footer-hint">
       <span>Doble clic o <kbd>F</kbd> pantalla completa</span>
       <span>·</span>
-      <span><kbd>1</kbd>–<kbd>4</kbd> o <kbd>←</kbd><kbd>→</kbd> cambiar escena</span>
+      <span><kbd>1</kbd>–<kbd id="maxKeyHint">7</kbd> o <kbd>←</kbd><kbd>→</kbd> cambiar escena</span>
       <span>·</span>
       <span><kbd>Espacio</kbd> pausa</span>
       <span>·</span>
@@ -175,6 +175,19 @@
     </div>
   </aside>
 
+  <!-- Motor principal -->
   <script src="salvapantallas.js"></script>
+
+  <!-- Galería modular de escenas (añadir una escena = añadir un <script>) -->
+  <script src="scenes/aurora.js"></script>
+  <script src="scenes/estelar.js"></script>
+  <script src="scenes/lluvia.js"></script>
+  <script src="scenes/abismo.js"></script>
+  <script src="scenes/cristal.js"></script>
+  <script src="scenes/flujo.js"></script>
+  <script src="scenes/topografia.js"></script>
+
+  <!-- PRÁCTICAS: descomenta la siguiente línea para activar tu Escena 08 -->
+  <!-- <script src="scenes/_plantilla_practica.js"></script> -->
 </body>
 </html>

@@ -400,9 +400,10 @@ body:not(.ui-idle) .corner-clock {
   flex: 1;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(145px, 1fr);
-  gap: 0.55rem;
+  grid-auto-columns: minmax(154px, max-content);
+  gap: 0.5rem;
   overflow-x: auto;
+  scroll-behavior: smooth;
   scrollbar-width: none;
 }
 
