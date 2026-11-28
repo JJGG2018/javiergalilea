@@ -67,6 +67,14 @@
         <span>Configurar</span>
       </button>
 
+      <button id="openPrintTicketsBtn" class="icon-btn" title="Imprimir folios de resguardos (20 por hoja)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="6 9 6 2 18 2 18 9"></polyline>
+          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+          <rect x="6" y="14" width="12" height="8"></rect>
+        </svg>
+      </button>
+
       <button id="openBoardBtn" class="icon-btn" title="Tablero de bolas (B)">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
           <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
@@ -177,7 +185,7 @@
           </div>
           <div class="active-prize-text-wrap">
             <div class="active-prize-meta">
-              <span class="prize-rank-tag" id="activePrizeRank">6.º PREMIO</span>
+              <span class="prize-rank-tag" id="activePrizeRank">1.º PREMIO</span>
               <span class="prize-live-state" id="activePrizeState">EN JUEGO AHORA</span>
             </div>
             <h2 class="active-prize-title" id="activePrizeTitle">KeyUnity KK06 Mini EDC (1 de 3)</h2>
@@ -340,11 +348,11 @@
           <div class="form-field">
             <label>Orden de sorteo de los premios</label>
             <div class="segmented-control">
-              <button type="button" class="seg-btn active" id="orderAscSuspense" data-order="bottom-up">
-                Del último al 1.º (Más emoción)
+              <button type="button" class="seg-btn active" id="orderTopDown" data-order="top-down">
+                En orden de la lista (menor → mayor valor)
               </button>
-              <button type="button" class="seg-btn" id="orderTopDown" data-order="top-down">
-                Del 1.º al último
+              <button type="button" class="seg-btn" id="orderAscSuspense" data-order="bottom-up">
+                Orden inverso (último → 1.º)
               </button>
             </div>
           </div>
@@ -496,14 +504,20 @@
           </div>
 
           <div class="utility-actions-grid">
+            <button type="button" id="openPrintFromConfigBtn" class="btn-utility">
+              🖨️ Imprimir folios de resguardos (20 por hoja A4)
+            </button>
             <button type="button" id="exportActaBtn" class="btn-utility">
               📄 Descargar Acta del Sorteo (.txt)
+            </button>
+            <button type="button" id="checkUpdateBtn" class="btn-utility">
+              ✨ Buscar nueva versión de la App (<span id="appVersionLabel">v4</span>)
             </button>
             <button type="button" id="resetDrawFromConfigBtn" class="btn-utility btn-warn">
               🔄 Reiniciar sorteo (devolver bolas)
             </button>
             <button type="button" id="factoryResetBtn" class="btn-utility btn-danger">
-              ⚓ Restaurar los 6 premios oficiales (incl. 3 navajitas)
+              ⚓ Restaurar los 6 premios oficiales (menor → mayor valor)
             </button>
           </div>
         </div>
@@ -556,6 +570,51 @@
     </div>
   </div>
 
+  <!-- MODAL: IMPRIMIR FOLIOS DE RESGUARDOS (20 POR HOJA A4) -->
+  <div class="modal-backdrop" id="printTicketsModal" aria-hidden="true">
+    <div class="modal-sheet modal-print" role="dialog" aria-labelledby="printModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="printModalTitle">Imprimir Resguardos · Capi Club</h2>
+          <p id="printSummaryText">60 resguardos · 3 folios A4 (20 por hoja · rejilla 4×5 con guías de corte)</p>
+        </div>
+        <button class="modal-close-btn" data-close-modal="printTicketsModal" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="print-controls-bar">
+        <div class="print-field">
+          <label for="printFooterInput">Texto del pie</label>
+          <input type="text" id="printFooterInput" value="Navidad CAPICLUB 2026" maxlength="40">
+        </div>
+        <div class="print-field print-field-sm">
+          <label for="printRangeStart">Desde nº</label>
+          <input type="number" id="printRangeStart" min="1" max="9999" value="1">
+        </div>
+        <div class="print-field print-field-sm">
+          <label for="printRangeEnd">Hasta nº</label>
+          <input type="number" id="printRangeEnd" min="1" max="9999" value="60">
+        </div>
+        <button type="button" id="syncPrintWithDrumBtn" class="btn-small-accent" title="Ajustar al número actual de bolas del bombo">
+          Igualar al bombo
+        </button>
+      </div>
+
+      <div class="modal-body print-preview-scroll">
+        <div class="print-preview-area" id="printPreviewArea">
+          <!-- Vista previa de folios A4 generada dinámicamente -->
+        </div>
+      </div>
+
+      <div class="modal-footer print-footer">
+        <span class="print-tip">💡 Consejo: en el diálogo de impresión marca <strong>«Gráficos en segundo plano»</strong> para imprimir el fondo difuminado y los colores.</span>
+        <div class="print-footer-btns">
+          <button type="button" class="btn-secondary-modal" data-close-modal="printTicketsModal">Cerrar</button>
+          <button type="button" id="triggerPrintBtn" class="btn-primary-modal">🖨️ Imprimir / Guardar PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: GUÍA DE INSTALACIÓN PWA -->
   <div class="modal-backdrop" id="installModal" aria-hidden="true">
     <div class="modal-sheet modal-install" role="dialog" aria-labelledby="installModalTitle">
@@ -574,6 +633,19 @@
       </div>
     </div>
   </div>
+
+  <!-- AVISO FLOTANTE DE NUEVA VERSIÓN PWA -->
+  <div class="pwa-update-banner" id="pwaUpdateBanner" role="status" aria-live="polite">
+    <div class="pwa-update-text">
+      <strong>✨ Nueva versión disponible</strong>
+      <span>Hay mejoras listas para Capi Club.</span>
+    </div>
+    <button type="button" id="pwaUpdateNowBtn" class="pwa-update-btn">Actualizar ahora</button>
+    <button type="button" id="pwaUpdateDismissBtn" class="pwa-update-close" aria-label="Cerrar aviso">✕</button>
+  </div>
+
+  <!-- CONTENEDOR DEDICADO PARA IMPRESIÓN A4 LIMPIA (OCULTO EN PANTALLA) -->
+  <div id="printSheetRoot" class="print-sheet-root" aria-hidden="true"></div>
 
   <script src="sorteo.js"></script>
 </body>

@@ -1,4 +1,5 @@
-const CACHE_NAME = 'capi-club-sorteo-v3';
+const APP_VERSION = 'v4';
+const CACHE_NAME = `capi-club-sorteo-${APP_VERSION}`;
 const APP_SHELL = [
   './',
   './index.html',
@@ -19,11 +20,14 @@ const APP_SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
@@ -46,6 +50,30 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Para navegación HTML y archivos de código, priorizar red si hay conexión y caer a caché offline
+  const isCodeAsset =
+    req.mode === 'navigate' ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('.js') ||
+    url.pathname.endsWith('.css') ||
+    url.pathname.endsWith('/pr_sorteo/');
+
+  if (isCodeAsset) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Para binarios/imágenes (WASM, JPG, PNG), caché primero con refresco en segundo plano
   event.respondWith(
     caches.match(req).then((cached) => {
       const networkFetch = fetch(req)

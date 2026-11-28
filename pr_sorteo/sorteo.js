@@ -7,7 +7,8 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'capi_club_sorteo_v3';
+  const APP_VERSION = 'v4';
+  const STORAGE_KEY = 'capi_club_sorteo_v4';
   const BALL_STRIDE = 7;
 
   // Paleta de bolas tipo bingo con inspiración náutica (5 grupos de color)
@@ -19,13 +20,14 @@
     { hi: '#6ee7b7', mid: '#10b981', lo: '#065f46', css: 'ball-c4' }  // Esmeralda Mar
   ];
 
-  // Configuración oficial por defecto para la Cena de Navidad 2026 de Capi Club (6 premios: 3 grandes + 3 navajitas pequeñas)
+  // Configuración oficial por defecto para la Cena de Navidad 2026 de Capi Club
+  // Ordenados de menor a mayor valor: 3 navajitas pequeñas -> Navaja Davis -> Anemómetro -> Leatherman
   function createDefaultState() {
     return {
       clubTitle: 'Capi Club · Club Náutico',
       clubSubtitle: 'Cena Navidad 2026 · Sorteo Regalos Náuticos',
       dinnerGuests: 60, // Comensales asistentes a la cena (1 bola por asistente)
-      drawOrder: 'bottom-up', // 'bottom-up' (6.º -> 1.º, más suspense) | 'top-down'
+      drawOrder: 'top-down', // Por defecto en orden de la lista (menor -> mayor valor)
       spinDurationMs: 4200,
       soundEnabled: true,
       voiceEnabled: false,
@@ -38,44 +40,44 @@
       prizes: [
         {
           id: 'p1',
-          title: 'Davis Anemómetro Turbo-Meter',
-          desc: 'Mide la velocidad del viento con precisión marina',
-          image: 'assets/premio-anemometro.jpg',
-          winner: null
-        },
-        {
-          id: 'p2',
-          title: 'Leatherman Sidekick Inox',
-          desc: 'Herramienta multifunción de acero inoxidable con alicates y navaja',
-          image: 'assets/premio-leatherman.jpg',
-          winner: null
-        },
-        {
-          id: 'p3',
-          title: 'Davis Navaja Multiusos Deluxe',
-          desc: 'Navaja marinera multiusos, punzón desmanillador y rigging knife',
-          image: 'assets/premio-navaja-davis.jpg',
-          winner: null
-        },
-        {
-          id: 'p4',
-          title: 'KeyUnity KK06 Mini EDC (3 de 3)',
+          title: 'KeyUnity KK06 Mini EDC (1 de 3)',
           desc: 'Navaja pequeña plegable de titanio con orificio para llavero náutico',
           image: 'assets/premio-navaja-keyunity.jpg',
           winner: null
         },
         {
-          id: 'p5',
+          id: 'p2',
           title: 'KeyUnity KK06 Mini EDC (2 de 3)',
           desc: 'Navaja pequeña plegable de titanio con orificio para llavero náutico',
           image: 'assets/premio-navaja-keyunity.jpg',
           winner: null
         },
         {
-          id: 'p6',
-          title: 'KeyUnity KK06 Mini EDC (1 de 3)',
+          id: 'p3',
+          title: 'KeyUnity KK06 Mini EDC (3 de 3)',
           desc: 'Navaja pequeña plegable de titanio con orificio para llavero náutico',
           image: 'assets/premio-navaja-keyunity.jpg',
+          winner: null
+        },
+        {
+          id: 'p4',
+          title: 'Davis Navaja Multiusos Deluxe',
+          desc: 'Navaja marinera multiusos, punzón desmanillador y rigging knife',
+          image: 'assets/premio-navaja-davis.jpg',
+          winner: null
+        },
+        {
+          id: 'p5',
+          title: 'Davis Anemómetro Turbo-Meter',
+          desc: 'Mide la velocidad del viento con precisión marina',
+          image: 'assets/premio-anemometro.jpg',
+          winner: null
+        },
+        {
+          id: 'p6',
+          title: 'Leatherman Sidekick Inox',
+          desc: 'Herramienta multifunción de acero inoxidable con alicates y navaja',
+          image: 'assets/premio-leatherman.jpg',
           winner: null
         }
       ],
@@ -161,12 +163,28 @@
   const configModal = document.getElementById('configModal');
   const boardModal = document.getElementById('boardModal');
   const podiumModal = document.getElementById('podiumModal');
+  const printTicketsModal = document.getElementById('printTicketsModal');
   const installModal = document.getElementById('installModal');
   const ballsGrid = document.getElementById('ballsGrid');
   const boardSummaryText = document.getElementById('boardSummaryText');
   const podiumGrid = document.getElementById('podiumGrid');
   const podiumModalTitle = document.getElementById('podiumModalTitle');
   const podiumSubtitle = document.getElementById('podiumSubtitle');
+
+  // Impresión de resguardos DOM
+  const printFooterInput = document.getElementById('printFooterInput');
+  const printRangeStart = document.getElementById('printRangeStart');
+  const printRangeEnd = document.getElementById('printRangeEnd');
+  const printSummaryText = document.getElementById('printSummaryText');
+  const printPreviewArea = document.getElementById('printPreviewArea');
+  const printSheetRoot = document.getElementById('printSheetRoot');
+
+  // Aviso de nueva versión PWA DOM
+  const pwaUpdateBanner = document.getElementById('pwaUpdateBanner');
+  const pwaUpdateNowBtn = document.getElementById('pwaUpdateNowBtn');
+  const pwaUpdateDismissBtn = document.getElementById('pwaUpdateDismissBtn');
+  const checkUpdateBtn = document.getElementById('checkUpdateBtn');
+  const appVersionLabel = document.getElementById('appVersionLabel');
 
   // Editor de configuración DOM
   const inputClubTitle = document.getElementById('inputClubTitle');
@@ -528,6 +546,11 @@
     }
     const currentPrize = state.prizes[activePrizeIndex];
 
+    function isGrandPrizeIndex(idx) {
+      if (state.prizes.length === 0) return false;
+      return state.drawOrder === 'top-down' ? idx === state.prizes.length - 1 : idx === 0;
+    }
+
     if (allDone && currentPrize && currentPrize.winner) {
       activePrizeBanner.classList.add('completed');
       activePrizeRank.textContent = 'SORTEO COMPLETADO';
@@ -538,7 +561,9 @@
     } else if (currentPrize) {
       activePrizeBanner.classList.remove('completed');
       const rankNum = activePrizeIndex + 1;
-      activePrizeRank.textContent = rankNum === 1 ? '1.º PREMIO · GRAN PREMIO' : `${rankNum}.º PREMIO`;
+      activePrizeRank.textContent = isGrandPrizeIndex(activePrizeIndex)
+        ? `${rankNum}.º PREMIO · GRAN PREMIO`
+        : `${rankNum}.º PREMIO`;
       activePrizeState.textContent = currentPrize.winner
         ? `GANADOR: BOLA #${currentPrize.winner.number}`
         : 'EN JUEGO AHORA';
@@ -558,7 +583,7 @@
     // Botón principal de giro
     updatePrimaryButton();
 
-    // Lista de tarjetas de premios (siempre mostramos 1.º arriba hasta N.º abajo para claridad visual)
+    // Lista de tarjetas de premios
     prizesList.innerHTML = '';
     state.prizes.forEach((prize, idx) => {
       const rank = idx + 1;
@@ -569,7 +594,13 @@
       card.className = `prize-card${isSelected ? ' active' : ''}${isWon ? ' won' : ''}`;
       card.dataset.index = String(idx);
 
-      const rankClass = rank <= 3 ? ` rank-${rank}` : '';
+      let rankClass = '';
+      if (state.drawOrder === 'top-down') {
+        const fromTop = state.prizes.length - idx; // 1 = mayor valor (último), 2 = penúltimo, 3 = antepenúltimo
+        if (fromTop <= 3) rankClass = ` rank-${fromTop}`;
+      } else if (rank <= 3) {
+        rankClass = ` rank-${rank}`;
+      }
       let rightHtml = '';
 
       if (isWon) {
@@ -855,8 +886,11 @@
     saveState();
 
     // Poblar overlay de revelación
-    revealEyebrow.textContent = rankNum === 1
-      ? '¡GRAN GANADOR DEL 1.º PREMIO!'
+    const isGrand = state.drawOrder === 'top-down'
+      ? activePrizeIndex === state.prizes.length - 1
+      : activePrizeIndex === 0;
+    revealEyebrow.textContent = isGrand
+      ? `¡GRAN GANADOR DEL ${rankNum}.º PREMIO!`
       : `¡GANADOR DEL ${rankNum}.º PREMIO!`;
     revealPrizeName.textContent = prize.title;
 
@@ -1489,7 +1523,7 @@
   }
 
   function closeAllModals() {
-    [configModal, boardModal, podiumModal, installModal].filter(Boolean).forEach(closeModal);
+    [configModal, boardModal, podiumModal, printTicketsModal, installModal].filter(Boolean).forEach(closeModal);
   }
 
   function isAnyModalOpen() {
@@ -1497,6 +1531,7 @@
       configModal.classList.contains('open') ||
       boardModal.classList.contains('open') ||
       podiumModal.classList.contains('open') ||
+      (printTicketsModal && printTicketsModal.classList.contains('open')) ||
       (installModal && installModal.classList.contains('open'))
     );
   }
@@ -1761,8 +1796,11 @@
 
     state.prizes.forEach((prize, idx) => {
       const rank = idx + 1;
+      const isGrand = state.drawOrder === 'top-down'
+        ? idx === state.prizes.length - 1
+        : idx === 0;
       const item = document.createElement('div');
-      item.className = `podium-item${rank === 1 ? ' is-first' : ''}`;
+      item.className = `podium-item${isGrand ? ' is-first' : ''}`;
 
       const thumbHtml = prize.image
         ? `<img src="${escapeHtml(prize.image)}" alt="${escapeHtml(prize.title)}" class="podium-item-thumb">`
@@ -1776,7 +1814,7 @@
             <span>${escapeHtml(prize.winner.number)}</span>
           </div>
           <div class="podium-item-info">
-            <div class="podium-rank-label">${rank === 1 ? '1.º PREMIO · GRAN PREMIO' : `${rank}.º PREMIO`}</div>
+            <div class="podium-rank-label">${isGrand ? `${rank}.º PREMIO · GRAN PREMIO` : `${rank}.º PREMIO`}</div>
             <div class="podium-prize-title">${escapeHtml(prize.title)}</div>
             <div class="podium-winner-text">${prize.winner.name ? escapeHtml(prize.winner.name) : `Bola ganadora #${escapeHtml(prize.winner.number)}`}</div>
           </div>
@@ -1788,7 +1826,7 @@
             <span>?</span>
           </div>
           <div class="podium-item-info">
-            <div class="podium-rank-label">${rank}.º PREMIO</div>
+            <div class="podium-rank-label">${isGrand ? `${rank}.º PREMIO · GRAN PREMIO` : `${rank}.º PREMIO`}</div>
             <div class="podium-prize-title">${escapeHtml(prize.title)}</div>
             <div class="podium-winner-text" style="color: var(--text-muted)">Pendiente de sortear</div>
           </div>
@@ -1798,6 +1836,147 @@
     });
 
     openModal(podiumModal);
+  }
+
+  // --- Generador de Folios A4 de Resguardos / Papeletas (20 por hoja · 4x5) ---
+  function getTicketsListForPrint() {
+    const startVal = parseInt(printRangeStart ? printRangeStart.value : '1', 10);
+    const endVal = parseInt(printRangeEnd ? printRangeEnd.value : String(poolItems.length || 60), 10);
+    const start = Number.isNaN(startVal) ? 1 : Math.max(0, startVal);
+    let end = Number.isNaN(endVal) ? start + 19 : Math.max(start, endVal);
+    if (end - start + 1 > 512) end = start + 511;
+
+    // Si el rango coincide con el bombo actual, conservar nombres y colores exactos del bombo
+    if (
+      state.poolMode === 'list' &&
+      poolItems.length > 0 &&
+      start === 1 &&
+      end === poolItems.length
+    ) {
+      return poolItems.map((it) => ({
+        number: it.number,
+        name: it.name || '',
+        colorIdx: it.colorIdx
+      }));
+    }
+
+    const excluded = state.poolMode === 'range' ? parseExcludedSet(state.excludedText) : new Set();
+    const list = [];
+    for (let n = start; n <= end; n++) {
+      if (excluded.has(n)) continue;
+      const match = poolItems.find((p) => p.number === String(n));
+      list.push({
+        number: String(n),
+        name: match ? match.name : '',
+        colorIdx: match ? match.colorIdx : Math.abs(n - start) % BALL_THEMES.length
+      });
+    }
+    return list;
+  }
+
+  let cachedBlurredLogoUrl = null;
+  function prepareBlurredClubLogo() {
+    if (cachedBlurredLogoUrl) return Promise.resolve(cachedBlurredLogoUrl);
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const size = 220;
+          const off = document.createElement('canvas');
+          off.width = size;
+          off.height = size;
+          const octx = off.getContext('2d');
+          octx.filter = 'blur(3.2px) saturate(1.1)';
+          octx.drawImage(img, 14, 14, size - 28, size - 28);
+          cachedBlurredLogoUrl = off.toDataURL('image/png');
+          resolve(cachedBlurredLogoUrl);
+        } catch (_) {
+          resolve('assets/logo-capi-club.jpg');
+        }
+      };
+      img.onerror = () => resolve('assets/logo-capi-club.jpg');
+      img.src = 'assets/logo-capi-club.jpg';
+    });
+  }
+
+  function buildA4SheetHtml(chunk, footerText, bgLogoSrc) {
+    const cardsHtml = [];
+    for (let i = 0; i < 20; i++) {
+      const t = chunk[i];
+      if (!t) {
+        cardsHtml.push('<div class="ticket-card" style="opacity:0; border-color:transparent; background:transparent;"></div>');
+        continue;
+      }
+      const theme = BALL_THEMES[(t.colorIdx || 0) % BALL_THEMES.length];
+      const digitsCls = String(t.number).length >= 3 ? ' digits-3' : '';
+      const guestHtml = t.name ? `<div class="ticket-guest-name">${escapeHtml(t.name)}</div>` : '';
+      cardsHtml.push(`
+        <div class="ticket-card">
+          <img src="${bgLogoSrc}" alt="" class="ticket-bg-logo">
+          <div class="ticket-top-label">SORTEO CAPI CLUB</div>
+          <div class="ticket-ball-wrap">
+            <div class="ticket-ball ${theme.css}">
+              <div class="ticket-ball-inner${digitsCls}">${escapeHtml(t.number)}</div>
+            </div>
+            ${guestHtml}
+          </div>
+          <div class="ticket-footer">${escapeHtml(footerText)}</div>
+        </div>
+      `);
+    }
+    return `<div class="a4-ticket-sheet">${cardsHtml.join('')}</div>`;
+  }
+
+  function renderPrintSheets() {
+    if (!printPreviewArea || !printSheetRoot) return;
+    const tickets = getTicketsListForPrint();
+    const footerText = (printFooterInput && printFooterInput.value.trim()) || 'Navidad CAPICLUB 2026';
+    const bgLogoSrc = cachedBlurredLogoUrl || 'assets/logo-capi-club.jpg';
+    const perPage = 20;
+    const totalPages = Math.max(1, Math.ceil(tickets.length / perPage));
+
+    if (printSummaryText) {
+      printSummaryText.textContent = `${tickets.length} resguardos · ${totalPages} ${totalPages === 1 ? 'folio A4' : 'folios A4'} (20 por hoja · rejilla 4×5 con guías de corte)`;
+    }
+
+    let previewHtml = '';
+    let printHtml = '';
+    for (let p = 0; p < totalPages; p++) {
+      const chunk = tickets.slice(p * perPage, (p + 1) * perPage);
+      const sheetMarkup = buildA4SheetHtml(chunk, footerText, bgLogoSrc);
+      previewHtml += `<div class="preview-page-label">Folio ${p + 1} de ${totalPages} (${chunk.length} resguardos)</div>${sheetMarkup}`;
+      printHtml += sheetMarkup;
+    }
+
+    printPreviewArea.innerHTML = previewHtml;
+    printSheetRoot.innerHTML = printHtml;
+  }
+
+  function syncPrintRangeWithDrum() {
+    if (!printRangeStart || !printRangeEnd) return;
+    if (state.poolMode === 'list') {
+      printRangeStart.value = '1';
+      printRangeEnd.value = String(poolItems.length || 60);
+    } else {
+      printRangeStart.value = String(state.rangeMin ?? 1);
+      printRangeEnd.value = String(state.rangeMax ?? state.dinnerGuests ?? 60);
+    }
+    renderPrintSheets();
+  }
+
+  async function openPrintTicketsModal() {
+    if (phase === 'spinning' || phase === 'chute') return;
+    await prepareBlurredClubLogo();
+    syncPrintRangeWithDrum();
+    openModal(printTicketsModal);
+  }
+
+  function triggerTicketsPrint() {
+    renderPrintSheets();
+    // Breve pausa para asegurar que el DOM y las imágenes están pintados antes de abrir impresión
+    setTimeout(() => {
+      window.print();
+    }, 120);
   }
 
   // --- Exportar Acta Oficial del Sorteo ---
@@ -1877,11 +2056,33 @@
 
     // Barra superior
     document.getElementById('openConfigBtn').addEventListener('click', () => openConfigModal());
+    const openPrintTicketsBtn = document.getElementById('openPrintTicketsBtn');
+    if (openPrintTicketsBtn) openPrintTicketsBtn.addEventListener('click', openPrintTicketsModal);
     document.getElementById('openBoardBtn').addEventListener('click', openBoardModal);
     document.getElementById('openBoardLink').addEventListener('click', openBoardModal);
     document.getElementById('openPodiumBtn').addEventListener('click', openPodiumModal);
     document.getElementById('projectorModeBtn').addEventListener('click', toggleProjectorMode);
     document.getElementById('fullscreenBtn').addEventListener('click', toggleFullscreen);
+
+    // Controles del modal de impresión de resguardos (20 por hoja A4)
+    const openPrintFromConfigBtn = document.getElementById('openPrintFromConfigBtn');
+    if (openPrintFromConfigBtn) {
+      openPrintFromConfigBtn.addEventListener('click', () => {
+        closeModal(configModal);
+        openPrintTicketsModal();
+      });
+    }
+    const syncPrintWithDrumBtn = document.getElementById('syncPrintWithDrumBtn');
+    if (syncPrintWithDrumBtn) {
+      syncPrintWithDrumBtn.addEventListener('click', syncPrintRangeWithDrum);
+    }
+    const triggerPrintBtn = document.getElementById('triggerPrintBtn');
+    if (triggerPrintBtn) {
+      triggerPrintBtn.addEventListener('click', triggerTicketsPrint);
+    }
+    [printFooterInput, printRangeStart, printRangeEnd].filter(Boolean).forEach((el) => {
+      el.addEventListener('input', renderPrintSheets);
+    });
 
     if (stageAttendeesWidget) {
       stageAttendeesWidget.addEventListener('click', () => openConfigModal('tabPool'));
@@ -1937,7 +2138,7 @@
       if (phase !== 'idle') return;
 
       if (e.button === 0) {
-        if (e.target.closest('button, a, input, textarea, select, label, .prize-card, .lab-topbar, .projector-floating-tools, #stageAttendeesWidget, #drumCanvas')) {
+        if (e.target.closest('button, a, input, textarea, select, label, .prize-card, .lab-topbar, .projector-floating-tools, #stageAttendeesWidget, #drumCanvas, #pwaUpdateBanner')) {
           return;
         }
       }
@@ -2021,7 +2222,7 @@
       });
     });
 
-    [configModal, boardModal, podiumModal, installModal].filter(Boolean).forEach((modal) => {
+    [configModal, boardModal, podiumModal, printTicketsModal, installModal].filter(Boolean).forEach((modal) => {
       modal.addEventListener('click', (e) => {
         if (e.target === modal) closeModal(modal);
       });
@@ -2116,7 +2317,7 @@
     });
 
     document.getElementById('factoryResetBtn').addEventListener('click', () => {
-      if (confirm('¿Restaurar los 6 premios oficiales de la Cena de Navidad 2026 de Capi Club (incluyendo las 3 navajitas pequeñas) con sus fotos y 60 asistentes?')) {
+      if (confirm('¿Restaurar los 6 premios oficiales ordenados de menor a mayor valor (3 navajitas → navaja Davis → anemómetro → Leatherman) con sus fotos y 60 asistentes?')) {
         state = createDefaultState();
         saveState();
         syncWasmDrum();
@@ -2192,13 +2393,103 @@
   }
 
   // ================================================================
-  // INSTALACIÓN PWA + SERVICE WORKER OFFLINE
+  // INSTALACIÓN PWA + DETECCIÓN AUTOMÁTICA DE NUEVAS VERSIONES
   // ================================================================
   function initPwaInstall() {
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch((err) => {
-        console.warn('Service Worker no registrado:', err);
+    if (appVersionLabel) appVersionLabel.textContent = APP_VERSION;
+
+    let swRegistration = null;
+    let waitingWorker = null;
+    let isRefreshing = false;
+
+    function showUpdateBanner(worker) {
+      waitingWorker = worker;
+      if (pwaUpdateBanner) {
+        pwaUpdateBanner.classList.add('visible');
+      }
+    }
+
+    if (pwaUpdateNowBtn) {
+      pwaUpdateNowBtn.addEventListener('click', () => {
+        if (waitingWorker) {
+          pwaUpdateNowBtn.disabled = true;
+          pwaUpdateNowBtn.textContent = 'Actualizando...';
+          waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+        } else {
+          window.location.reload();
+        }
       });
+    }
+
+    if (pwaUpdateDismissBtn && pwaUpdateBanner) {
+      pwaUpdateDismissBtn.addEventListener('click', () => {
+        pwaUpdateBanner.classList.remove('visible');
+      });
+    }
+
+    if (checkUpdateBtn) {
+      checkUpdateBtn.addEventListener('click', async () => {
+        if (!swRegistration) {
+          showToast(`Versión actual: ${APP_VERSION}`);
+          return;
+        }
+        try {
+          await swRegistration.update();
+          if (swRegistration.waiting) {
+            closeModal(configModal);
+            showUpdateBanner(swRegistration.waiting);
+          } else if (swRegistration.installing) {
+            showToast('Descargando nueva versión...');
+          } else {
+            showToast(`Ya tienes la última versión instalada (${APP_VERSION})`);
+          }
+        } catch (_) {
+          showToast('Sin conexión para comprobar actualizaciones');
+        }
+      });
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (isRefreshing) return;
+        isRefreshing = true;
+        window.location.reload();
+      });
+
+      navigator.serviceWorker
+        .register('./sw.js', { updateViaCache: 'none' })
+        .then((reg) => {
+          swRegistration = reg;
+
+          // Si ya hay una versión nueva esperando a activarse
+          if (reg.waiting && navigator.serviceWorker.controller) {
+            showUpdateBanner(reg.waiting);
+          }
+
+          // Escuchar futuras actualizaciones descargadas en segundo plano
+          reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                showUpdateBanner(newWorker);
+              }
+            });
+          });
+
+          // Comprobar actualizaciones al volver a la pestaña/app y cada 30 min
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+              reg.update().catch(() => {});
+            }
+          });
+          setInterval(() => {
+            reg.update().catch(() => {});
+          }, 30 * 60 * 1000);
+        })
+        .catch((err) => {
+          console.warn('Service Worker no registrado:', err);
+        });
     }
 
     const installAppBtn = document.getElementById('installAppBtn');
@@ -2289,6 +2580,17 @@
   // ARRANQUE DEL MOTOR RUST WASM
   // ================================================================
   async function init() {
+    // Soporte de parámetros URL para lanzar desde PowerPoint (?proyector=1&raton=1)
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('proyector') === '1') {
+        document.body.classList.add('projector-mode');
+      }
+      if (params.get('raton') === '1') {
+        state.mouseModeEnabled = true;
+      }
+    } catch (_) {}
+
     bindEvents();
     initPwaInstall();
     resizeDrumCanvas();
