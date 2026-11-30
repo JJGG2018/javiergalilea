@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Bingo Pro Online · 90 Bolas en Tiempo Real · Javier Galilea</title>
+  <meta name="description" content="Juego puro de Bingo Español de 90 bolas online en tiempo real. Bombo 3D con física Rust WebAssembly, generación oficial de cartones, conexión móvil por QR, gestión de jugadores y detección automática de Línea y Bingo.">
+  <link rel="canonical" href="https://javiergalilea.es/pr_bingo/">
+  <meta name="theme-color" content="#060c12">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Bingo Pro">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="bingo.css">
+</head>
+<body>
+  <!-- Fondo atmosférico de Sala de Gala -->
+  <div class="hall-backdrop" aria-hidden="true">
+    <div class="hall-glow glow-emerald"></div>
+    <div class="hall-glow glow-brass"></div>
+  </div>
+
+  <!-- =================================================================
+       VISTA 1: LOBBY / SELECTOR DE ROL (DIRECTOR O JUGADOR ONLINE)
+       ================================================================= -->
+  <section id="lobbyView" class="view-screen active">
+    <header class="lobby-topbar">
+      <a href="../" class="back-btn" title="Volver a javiergalilea.es">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>javiergalilea.es</span>
+      </a>
+      <div class="lab-title-group">
+        <span class="lab-badge">EXP #17 · RUST WASM</span>
+        <span class="lab-subtitle">Bingo Pro · 90 Bolas Online</span>
+      </div>
+    </header>
+
+    <main class="lobby-container">
+      <div class="lobby-hero">
+        <div class="lobby-emblem" aria-hidden="true">
+          <div class="emblem-ball"><span>90</span></div>
+        </div>
+        <h1>Bingo Pro Online</h1>
+        <p class="lobby-lead">
+          Bingo español oficial de 90 bolas en tiempo real. Bombo 3D con física Rust WASM, generación matemática de series de 6 cartones, conexión móvil instantánea por QR y verificación automática de <strong>Línea</strong> y <strong>Bingo</strong>.
+        </p>
+      </div>
+
+      <div class="lobby-cards-grid">
+        <!-- Tarjeta Director / Host -->
+        <article class="role-card role-host" id="lobbyHostCard">
+          <div class="role-card-head">
+            <span class="role-kicker">PANTALLA PRINCIPAL · PROYECTOR</span>
+            <h2>Dirigir una Sala</h2>
+            <p>Controla el bombo de 90 bolas, el tablero maestro, el reparto automático de cartones y la gestión de todos los jugadores conectados.</p>
+          </div>
+
+          <div class="role-form">
+            <div class="field-group">
+              <label for="lobbyRoomTitleInput">Nombre de la sala</label>
+              <input type="text" id="lobbyRoomTitleInput" value="Sala Bingo Pro" maxlength="44" placeholder="Ej: Bingo Familiar · Salón Principal">
+            </div>
+
+            <div class="field-row-2">
+              <div class="field-group">
+                <label for="lobbyRuleModeSelect">Gestión Línea y Bingo</label>
+                <select id="lobbyRuleModeSelect">
+                  <option value="auto" selected>Automática Pro (instantánea)</option>
+                  <option value="manual">Canto manual verificado</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="lobbyCardPriceInput">Precio cartón (€, opcional)</label>
+                <input type="number" id="lobbyCardPriceInput" min="0" max="100" step="0.5" value="0" placeholder="0 = amistoso">
+              </div>
+            </div>
+
+            <div class="role-actions">
+              <button type="button" id="createRoomBtn" class="btn-primary-gold">
+                <span>Crear Nueva Sala Online</span>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </button>
+              <button type="button" id="resumeRoomBtn" class="btn-secondary-outline" style="display:none;">
+                <span>Reanudar Sala <strong id="resumeRoomCodeLabel"></strong></span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Tarjeta Jugador Online -->
+        <article class="role-card role-player" id="lobbyPlayerCard">
+          <div class="role-card-head">
+            <span class="role-kicker">MÓVIL · TABLET · ORDENADOR</span>
+            <h2>Unirse como Jugador</h2>
+            <p>Introduce el código de la sala (o escanea el QR del director) para recibir tus cartones oficiales y jugar sincronizado en vivo.</p>
+          </div>
+
+          <form id="playerJoinForm" class="role-form">
+            <div class="field-row-2">
+              <div class="field-group">
+                <label for="joinRoomCodeInput">Código de Sala</label>
+                <input type="text" id="joinRoomCodeInput" maxlength="10" required placeholder="Ej: BG4821" autocomplete="off" class="mono-input-upper">
+              </div>
+              <div class="field-group">
+                <label for="joinCardsCountSelect">Cartones</label>
+                <select id="joinCardsCountSelect">
+                  <option value="1">1 cartón</option>
+                  <option value="2" selected>2 cartones</option>
+                  <option value="3">3 cartones</option>
+                  <option value="4">4 cartones</option>
+                  <option value="6">6 cartones (Serie completa)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="joinPlayerNameInput">Tu nombre o alias</label>
+              <input type="text" id="joinPlayerNameInput" maxlength="24" required placeholder="Ej: Javier, Laura, Mesa 4...">
+            </div>
+
+            <div class="field-group">
+              <label>Color de tu ficha</label>
+              <div class="avatar-color-picker" id="joinColorPicker">
+                <button type="button" class="color-swatch active" data-color="#10b981" style="--sw:#10b981" aria-label="Esmeralda"></button>
+                <button type="button" class="color-swatch" data-color="#f59e0b" style="--sw:#f59e0b" aria-label="Oro"></button>
+                <button type="button" class="color-swatch" data-color="#e11d48" style="--sw:#e11d48" aria-label="Rubí"></button>
+                <button type="button" class="color-swatch" data-color="#0ea5e9" style="--sw:#0ea5e9" aria-label="Zafiro"></button>
+                <button type="button" class="color-swatch" data-color="#14b8a6" style="--sw:#14b8a6" aria-label="Turquesa"></button>
+                <button type="button" class="color-swatch" data-color="#f97316" style="--sw:#f97316" aria-label="Ámbar"></button>
+              </div>
+            </div>
+
+            <div class="role-actions">
+              <button type="submit" id="joinRoomBtn" class="btn-primary-emerald">
+                <span>Entrar a la Sala y Jugar</span>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            </div>
+          </form>
+        </article>
+      </div>
+    </main>
+  </section>
+
+  <!-- =================================================================
+       VISTA 2: DIRECTOR DE SALA / PROYECTOR (HOST)
+       ================================================================= -->
+  <section id="hostView" class="view-screen">
+    <header class="lab-topbar" id="hostTopbar">
+      <div class="topbar-left">
+        <a href="../" class="back-btn" title="Volver a javiergalilea.es">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>javiergalilea.es</span>
+        </a>
+
+        <button type="button" id="topRoomCodeBtn" class="room-code-pill" title="Mostrar código QR e invitación de sala">
+          <span class="room-label">SALA</span>
+          <strong id="hostRoomCodeDisplay">BG0000</strong>
+          <span class="net-badge" id="hostNetPill"><i class="net-dot"></i><em id="hostNetLabel">Conectando</em></span>
+        </button>
+      </div>
+
+      <div class="topbar-right">
+        <div class="telemetry-pills">
+          <span class="stat-pill">Bolas: <strong id="hostBallsStat">0/90</strong></span>
+          <span class="stat-pill">Jugadores: <strong id="hostPlayersStat">0</strong></span>
+          <span class="stat-pill">Cartones: <strong id="hostCardsStat">0</strong></span>
+          <span class="stat-pill stat-wasm">WASM: <strong id="wasmSizeLabel">9.6 KB</strong></span>
+        </div>
+
+        <button type="button" id="openQrModalBtn" class="action-pill-btn btn-pill-gold" title="Conectar jugadores con QR o enlace (Q)">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            <path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 18v3"></path>
+          </svg>
+          <span>Conectar QR</span>
+        </button>
+
+        <button type="button" id="openPlayersModalBtn" class="action-pill-btn" title="Gestionar jugadores y cartones (J)">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span>Jugadores</span>
+        </button>
+
+        <button type="button" id="openPrintCardsBtn" class="icon-btn" title="Imprimir series de 6 cartones en A4">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+        </button>
+
+        <button type="button" id="openConfigModalBtn" class="icon-btn" title="Configuración y bote (C)">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+
+        <button type="button" id="hostMuteBtn" class="icon-btn" title="Activar / Silenciar sonido (M)">
+          <svg id="hostSoundOnIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="hostSoundOffIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" style="display:none">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+
+        <button type="button" id="projectorModeBtn" class="icon-btn" title="Modo Proyector Limpio (P)">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+        </button>
+
+        <button type="button" id="fullscreenBtn" class="icon-btn" title="Pantalla completa (F)">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+          </svg>
+        </button>
+
+        <button type="button" id="hostExitBtn" class="icon-btn" title="Volver al inicio">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Herramientas flotantes en Modo Proyector -->
+    <div class="projector-floating-tools" id="projectorTools">
+      <button type="button" id="projQrBtn" class="floating-mini-btn" title="Mostrar QR (Q)">QR</button>
+      <button type="button" id="exitProjectorBtn" class="floating-mini-btn" title="Mostrar barra (P)">Controles</button>
+      <button type="button" id="projFullscreenBtn" class="floating-mini-btn" title="Pantalla completa (F)">⛶</button>
+    </div>
+
+    <!-- ESCENARIO PRINCIPAL HOST (2 COLUMNAS) -->
+    <main class="host-stage">
+      <div class="host-grid">
+        <!-- COLUMNA IZQUIERDA: BOLA ACTUAL + BOMBO 3D + CONTROLES -->
+        <section class="drum-stage-col">
+          <!-- Cabecera de sala + Bola actual en primer plano -->
+          <div class="current-ball-hero" id="currentBallHero">
+            <div class="hero-ball-slot">
+              <div class="hero-ball-3d ball-idle" id="heroBall3d">
+                <div class="hero-ball-medallion">
+                  <span id="heroBallNumber">—</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="hero-info-col">
+              <div class="hero-meta-row">
+                <span class="phase-pill phase-line" id="hostPhaseBadge">JUGANDO POR LÍNEA</span>
+                <span class="room-title-inline" id="hostRoomTitleDisplay">Sala Bingo Pro</span>
+                <span class="pot-pill" id="hostPotSummary" style="display:none;"></span>
+              </div>
+              <div class="hero-call-line">
+                <strong id="heroBallCallText">Listo para empezar la partida</strong>
+                <span id="heroBallNickname" class="ball-nickname">Pulsa «Sacar Bola» o activa el Auto-cantador</span>
+              </div>
+              <div class="recent-balls-row" id="recentBallsStrip">
+                <span class="recent-placeholder">Últimas bolas extraídas aparecerán aquí</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Lienzo del Bombo 3D con Física Rust WASM -->
+          <div class="drum-viewport" id="drumViewport">
+            <canvas id="drumCanvas"></canvas>
+            <div class="drum-toast" id="drumToast" aria-live="polite"></div>
+          </div>
+
+          <!-- Barra de Controles del Bombo -->
+          <div class="drum-controls-dock">
+            <button type="button" id="drawBallBtn" class="btn-draw-primary">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                <polyline points="21 3 21 9 15 9"></polyline>
+              </svg>
+              <span id="drawBallBtnLabel">SACAR BOLA</span>
+              <kbd>Espacio</kbd>
+            </button>
+
+            <div class="drum-secondary-controls">
+              <button type="button" id="autoPlayBtn" class="btn-auto-toggle" title="Activar/Pausar extracción automática (A)">
+                <span class="auto-icon" id="autoPlayIcon">▶</span>
+                <span id="autoPlayLabel">Auto</span>
+              </button>
+
+              <div class="interval-selector" role="group" aria-label="Ritmo del auto-cantador">
+                <button type="button" class="interval-chip" data-ms="4000">4s</button>
+                <button type="button" class="interval-chip active" data-ms="6000">6s</button>
+                <button type="button" class="interval-chip" data-ms="8000">8s</button>
+                <button type="button" class="interval-chip" data-ms="10000">10s</button>
+              </div>
+
+              <button type="button" id="newGameBtn" class="btn-ghost-action" title="Nueva partida (reinicia el bombo y reparte nuevos cartones)">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                  <path d="M3 3v5h5"></path>
+                </svg>
+                <span>Nueva Partida</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- COLUMNA DERECHA: TABLERO OFICIAL 1-90 + JUGADORES EN VIVO -->
+        <aside class="board-players-col">
+          <!-- Tablero Oficial 1-90 -->
+          <div class="panel-card board-panel">
+            <div class="panel-head">
+              <div>
+                <h3>Tablero Oficial · 90 Bolas</h3>
+              </div>
+              <div class="board-head-meta">
+                <span class="board-counter" id="boardDrawnCounter">0 / 90</span>
+                <span class="board-rem-counter" id="boardRemCounter">90 en bombo</span>
+              </div>
+            </div>
+            <div class="master-board-grid" id="masterBoardGrid" role="grid" aria-label="Tablero de 90 bolas">
+              <!-- 90 celdas generadas por JS -->
+            </div>
+          </div>
+
+          <!-- Panel de Jugadores Online & Termómetro en Vivo -->
+          <div class="panel-card players-live-panel">
+            <div class="panel-head">
+              <div>
+                <h3>Jugadores en Sala</h3>
+                <span class="panel-sub" id="playersLiveSub">0 conectados · 0 cartones en juego</span>
+              </div>
+              <div class="panel-head-actions">
+                <button type="button" id="quickAddLocalBtn" class="mini-pill-btn" title="Añadir jugador local o en mesa">+ Local</button>
+                <button type="button" id="quickOpenDemoPlayerBtn" class="mini-pill-btn mini-pill-emerald" title="Abre un jugador online en otra pestaña para probar al instante">+ Pestaña Jugador</button>
+              </div>
+            </div>
+
+            <!-- Termómetro automático de proximidad (calculado en Rust WASM) -->
+            <div class="tension-banner" id="tensionBanner">
+              <span class="tension-dot"></span>
+              <span id="tensionBannerText">Comparte el código QR para que los jugadores entren desde su móvil</span>
+            </div>
+
+            <!-- Avisos de ganadores confirmados de esta partida -->
+            <div class="winners-recap-strip" id="winnersRecapStrip" style="display:none;"></div>
+
+            <div class="players-live-list" id="hostPlayersList">
+              <!-- Renderizado dinámicamente -->
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </section>
+
+  <!-- =================================================================
+       VISTA 3: JUGADOR ONLINE (APP MÓVIL / TABLET / WEB)
+       ================================================================= -->
+  <section id="playerView" class="view-screen">
+    <header class="player-topbar">
+      <div class="player-topbar-left">
+        <span class="player-room-badge" id="playerRoomCodeBadge">SALA BG0000</span>
+        <span class="net-badge" id="playerNetPill"><i class="net-dot"></i><em id="playerNetLabel">Conectando</em></span>
+      </div>
+      <div class="player-topbar-right">
+        <span class="player-identity-pill" id="playerIdentityPill">
+          <i class="player-avatar-dot" id="playerAvatarDot"></i>
+          <strong id="playerNameBadge">Jugador</strong>
+        </span>
+        <button type="button" id="playerBoardBtn" class="icon-btn-sm" title="Ver tablero 1-90 y sala">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+        </button>
+        <button type="button" id="playerMuteBtn" class="icon-btn-sm" title="Activar / Silenciar sonido">🔊</button>
+        <button type="button" id="playerLeaveBtn" class="icon-btn-sm" title="Salir de la sala">✕</button>
+      </div>
+    </header>
+
+    <!-- Barra fija superior con Bola Actual y Últimas 5 -->
+    <div class="player-live-bar">
+      <div class="player-ball-wrap">
+        <div class="player-ball-3d ball-idle" id="pBall3d">
+          <div class="player-ball-medallion">
+            <span id="pBallNumber">—</span>
+          </div>
+        </div>
+        <div class="player-ball-meta">
+          <div class="player-phase-row">
+            <span class="phase-pill phase-line" id="pPhaseBadge">POR LÍNEA</span>
+            <span class="player-drawn-count" id="pDrawnCount">0 / 90 bolas</span>
+          </div>
+          <div class="player-call-title" id="pBallTitle">Conectado · Esperando bola</div>
+          <div class="player-recent-row" id="pRecentBalls"></div>
+        </div>
+      </div>
+      <div class="player-hit-alert" id="pHitAlert" style="display:none;"></div>
+    </div>
+
+    <!-- Controles táctiles del jugador -->
+    <div class="player-toolbar">
+      <label class="daub-toggle-pill">
+        <input type="checkbox" id="playerAutoDaubToggle" checked>
+        <span>Marcado automático</span>
+      </label>
+
+      <div class="player-toolbar-right">
+        <span class="player-cards-meta" id="playerCardsMeta">2 cartones</span>
+        <button type="button" id="playerRequestCardBtn" class="mini-pill-btn" title="Pedir otro cartón al director">+ Cartón</button>
+      </div>
+    </div>
+
+    <!-- Botón de Canto Manual Verificado (o estado automático) -->
+    <div class="player-claim-bar" id="playerClaimBar" style="display:none;">
+      <button type="button" id="playerClaimBtn" class="btn-claim-shout">
+        <span id="playerClaimBtnText">¡CANTAR LÍNEA!</span>
+      </button>
+    </div>
+
+    <!-- Contenedor de Cartones Oficiales del Jugador -->
+    <main class="player-cards-stage">
+      <div class="player-waiting-box" id="playerWaitingBox" style="display:none;">
+        <div class="waiting-spinner"></div>
+        <h3>Conectando con el Director de Sala...</h3>
+        <p>Solicitando tus cartones oficiales para la sala <strong id="waitingRoomCode"></strong>. Asegúrate de que el director tenga la sala abierta.</p>
+        <button type="button" id="playerRetrySyncBtn" class="btn-secondary-outline">Reintentar conexión</button>
+      </div>
+
+      <div class="player-cards-grid" id="playerCardsContainer">
+        <!-- Cartones 9x3 renderizados dinámicamente -->
+      </div>
+    </main>
+
+    <!-- Pie con pulso de la sala -->
+    <footer class="player-footer-pulse">
+      <span id="playerRoomPulseText">Sala sincronizada en tiempo real</span>
+    </footer>
+  </section>
+
+  <!-- =================================================================
+       OVERLAY DE CELEBRACIÓN SINCRONIZADA (¡LÍNEA! Y ¡BINGO!)
+       ================================================================= -->
+  <div class="celebration-overlay" id="celebrationOverlay" aria-hidden="true">
+    <canvas id="confettiCanvas"></canvas>
+    <div class="celebration-card">
+      <div class="celebration-eyebrow" id="celebEyebrow">¡LÍNEA VERIFICADA!</div>
+      <h2 class="celebration-title" id="celebTitle">¡ENHORABUENA!</h2>
+      <p class="celebration-subtitle" id="celebSubtitle"></p>
+
+      <div class="celeb-meta-pills" id="celebMetaPills"></div>
+
+      <!-- Cartón ganador renderizado en vivo con la fila o cartón iluminado -->
+      <div class="celeb-winning-cards" id="celebWinningCards"></div>
+
+      <div class="celebration-actions" id="celebActions">
+        <button type="button" id="celebPrimaryBtn" class="btn-primary-gold">Continuar jugando por BINGO</button>
+        <button type="button" id="celebSecondaryBtn" class="btn-secondary-outline" style="display:none;">Descargar Acta (.txt)</button>
+      </div>
+      <p class="celeb-wait-hint" id="celebPlayerWaitHint" style="display:none;">Esperando a que el director continúe la partida...</p>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       MODAL 1: CONECTAR JUGADORES ONLINE (QR + ENLACE + CÓDIGO)
+       ================================================================= -->
+  <div class="modal-backdrop" id="qrModal" aria-hidden="true">
+    <div class="modal-sheet modal-qr" role="dialog" aria-labelledby="qrModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="qrModalTitle">Conectar Jugadores Online</h2>
+          <p>Escanea el código QR con cualquier móvil o comparte el enlace directo.</p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="qrModal" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="modal-body qr-modal-body">
+        <div class="qr-canvas-frame">
+          <canvas id="qrCanvas" width="220" height="220"></canvas>
+        </div>
+
+        <div class="qr-details">
+          <span class="qr-code-caption">CÓDIGO DE SALA</span>
+          <div class="qr-code-big" id="qrRoomCodeText">BG0000</div>
+
+          <div class="qr-link-box">
+            <input type="text" id="qrShareUrlInput" readonly>
+            <button type="button" id="copyShareUrlBtn" class="btn-small-gold">Copiar</button>
+          </div>
+
+          <div class="qr-actions-row">
+            <button type="button" id="nativeShareBtn" class="btn-secondary-outline">Compartir enlace</button>
+            <button type="button" id="openTestPlayerTabBtn" class="btn-primary-emerald">Abrir Jugador en otra pestaña</button>
+          </div>
+
+          <p class="qr-note">
+            Los cartones se asignan automáticamente y cada bola se sincroniza en tiempo real en todos los dispositivos conectados.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       MODAL 2: GESTIÓN COMPLETA DE JUGADORES Y CARTONES
+       ================================================================= -->
+  <div class="modal-backdrop" id="playersModal" aria-hidden="true">
+    <div class="modal-sheet modal-players" role="dialog" aria-labelledby="playersModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="playersModalTitle">Gestión de Jugadores y Cartones</h2>
+          <p id="playersModalSummary">Administra jugadores online y presenciales, asigna cartones o inspecciona su estado.</p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="playersModal" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Formulario rápido para añadir jugador local/presencial -->
+        <form id="addLocalPlayerForm" class="add-player-bar">
+          <input type="text" id="localPlayerNameInput" placeholder="Nombre del jugador presencial o mesa..." maxlength="24" required>
+          <select id="localPlayerCardsSelect" aria-label="Número de cartones">
+            <option value="1">1 cartón</option>
+            <option value="2" selected>2 cartones</option>
+            <option value="3">3 cartones</option>
+            <option value="4">4 cartones</option>
+            <option value="6">6 cartones (Serie)</option>
+          </select>
+          <button type="submit" class="btn-small-emerald">+ Añadir Jugador</button>
+        </form>
+
+        <div class="players-manager-toolbar">
+          <button type="button" id="redealAllCardsBtn" class="btn-utility-inline">🔀 Repartir cartones nuevos a todos</button>
+          <button type="button" id="exportRosterActaBtn" class="btn-utility-inline">📄 Exportar lista y acta (.txt)</button>
+        </div>
+
+        <div class="players-manager-list" id="playersManagerList">
+          <!-- Renderizado dinámicamente -->
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-primary-modal" data-close-modal="playersModal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       MODAL 3: INSPECTOR DE CARTONES DE UN JUGADOR EN VIVO
+       ================================================================= -->
+  <div class="modal-backdrop" id="inspectPlayerModal" aria-hidden="true">
+    <div class="modal-sheet modal-inspect" role="dialog" aria-labelledby="inspectPlayerTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="inspectPlayerTitle">Cartones de Jugador</h2>
+          <p id="inspectPlayerSubtitle"></p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="inspectPlayerModal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="inspect-cards-grid" id="inspectCardsGrid"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-primary-modal" data-close-modal="inspectPlayerModal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       MODAL 4: IMPRIMIR SERIES OFICIALES DE 6 CARTONES (A4)
+       ================================================================= -->
+  <div class="modal-backdrop" id="printCardsModal" aria-hidden="true">
+    <div class="modal-sheet modal-print" role="dialog" aria-labelledby="printCardsTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="printCardsTitle">Generador e Impresión de Cartones Oficiales (A4)</h2>
+          <p id="printCardsSummary">Series oficiales de 6 cartones españoles por folio (cubren del 1 al 90 sin repetición).</p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="printCardsModal" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="print-controls-bar">
+        <div class="field-group">
+          <label for="printEventLabelInput">Título en los cartones</label>
+          <input type="text" id="printEventLabelInput" value="BINGO PRO · SALA OFICIAL" maxlength="36">
+        </div>
+        <div class="field-group field-sm">
+          <label for="printSheetsCountInput">Folios A4 (6/hoja)</label>
+          <input type="number" id="printSheetsCountInput" min="1" max="12" value="2">
+        </div>
+        <button type="button" id="regeneratePrintStripsBtn" class="btn-small-gold">Regenerar Series</button>
+      </div>
+
+      <div class="modal-body print-preview-scroll">
+        <div class="print-preview-area" id="printPreviewArea"></div>
+      </div>
+
+      <div class="modal-footer print-footer">
+        <span class="print-tip">💡 Activa <strong>«Gráficos en segundo plano»</strong> al imprimir para conservar los colores oficiales.</span>
+        <div class="print-footer-btns">
+          <button type="button" class="btn-secondary-modal" data-close-modal="printCardsModal">Cerrar</button>
+          <button type="button" id="triggerPrintCardsBtn" class="btn-primary-modal">🖨️ Imprimir / Guardar PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       MODAL 5: CONFIGURACIÓN DE SALA, REGLAS, VOZ Y BOTE
+       ================================================================= -->
+  <div class="modal-backdrop" id="configModal" aria-hidden="true">
+    <div class="modal-sheet modal-config" role="dialog" aria-labelledby="configModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="configModalTitle">Configuración · Bingo Pro</h2>
+          <p>Ajusta las reglas de detección automática, velocidad del bombo, locución y premios.</p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="configModal" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="field-row-2">
+          <div class="field-group">
+            <label for="cfgRoomTitleInput">Nombre de la sala</label>
+            <input type="text" id="cfgRoomTitleInput" maxlength="44">
+          </div>
+          <div class="field-group">
+            <label for="cfgMaxCardsSelect">Máximo cartones por jugador</label>
+            <select id="cfgMaxCardsSelect">
+              <option value="2">Hasta 2 cartones</option>
+              <option value="4">Hasta 4 cartones</option>
+              <option value="6" selected>Hasta 6 cartones (Serie)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row-2">
+          <div class="field-group">
+            <label for="cfgRuleModeSelect">Verificación de Línea y Bingo</label>
+            <select id="cfgRuleModeSelect">
+              <option value="auto">Automática Pro (canta al instante sin fallos)</option>
+              <option value="manual">Canto manual del jugador + verificación WASM</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="cfgSpinSpeedSelect">Animación de giro del bombo</label>
+            <select id="cfgSpinSpeedSelect">
+              <option value="900">Ágil (0,9 s)</option>
+              <option value="1800" selected>Clásico Bingo (1,8 s)</option>
+              <option value="3000">Suspense (3,0 s)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pot-config-box">
+          <h4>Bote y Reparto de Premios (Opcional)</h4>
+          <div class="field-row-3">
+            <div class="field-group">
+              <label for="cfgCardPriceInput">Precio / cartón (€)</label>
+              <input type="number" id="cfgCardPriceInput" min="0" max="100" step="0.5" value="0">
+            </div>
+            <div class="field-group">
+              <label for="cfgLinePctInput">% Premio Línea</label>
+              <input type="number" id="cfgLinePctInput" min="0" max="90" step="5" value="30">
+            </div>
+            <div class="field-group">
+              <label for="cfgBingoPctInput">% Premio Bingo</label>
+              <input type="number" id="cfgBingoPctInput" min="10" max="100" step="5" value="70">
+            </div>
+          </div>
+        </div>
+
+        <div class="toggle-list">
+          <label class="toggle-row">
+            <div>
+              <strong>Sonido del bombo y fanfarrias</strong>
+              <span>Choque realista de bolas en Web Audio API y acordes de Línea y Bingo</span>
+            </div>
+            <input type="checkbox" id="cfgSoundToggle" checked>
+          </label>
+          <label class="toggle-row">
+            <div>
+              <strong>Voz locutora en español</strong>
+              <span>Canta cada bola extraída y anuncia los ganadores en voz alta</span>
+            </div>
+            <input type="checkbox" id="cfgVoiceToggle" checked>
+          </label>
+          <label class="toggle-row">
+            <div>
+              <strong>Apodos clásicos del bingo español</strong>
+              <span>Añade dichos populares («La niña bonita», «Los dos patitos», «El abuelo»...)</span>
+            </div>
+            <input type="checkbox" id="cfgNicknamesToggle" checked>
+          </label>
+          <label class="toggle-row">
+            <div>
+              <strong>Permitir nuevas entradas con partida iniciada</strong>
+              <span>Si se desactiva, se bloquea la entrada de nuevos jugadores tras la 1.ª bola</span>
+            </div>
+            <input type="checkbox" id="cfgAllowLateJoinToggle" checked>
+          </label>
+        </div>
+
+        <div class="config-danger-row">
+          <button type="button" id="cfgExportActaBtn" class="btn-utility-inline">📄 Descargar Acta (.txt)</button>
+          <button type="button" id="cfgResetRoomBtn" class="btn-utility-inline btn-danger-inline">🔄 Reiniciar Partida</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary-modal" data-close-modal="configModal">Cancelar</button>
+        <button type="button" id="saveConfigBtn" class="btn-primary-modal">Guardar y Aplicar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       MODAL 6: TABLERO 1-90 Y SALA PARA EL JUGADOR MÓVIL
+       ================================================================= -->
+  <div class="modal-backdrop" id="playerBoardModal" aria-hidden="true">
+    <div class="modal-sheet modal-player-board" role="dialog" aria-labelledby="playerBoardTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="playerBoardTitle">Tablero 1–90 y Jugadores</h2>
+          <p id="playerBoardSummary">0 de 90 bolas cantadas</p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="playerBoardModal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="master-board-grid compact-board" id="playerMiniBoardGrid"></div>
+        <h4 class="modal-subhead">Jugadores en la sala</h4>
+        <div class="player-modal-roster" id="playerModalRoster"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENEDOR OCULTO DEDICADO A IMPRESIÓN A4 DE CARTONES -->
+  <div id="printSheetRoot" class="print-sheet-root" aria-hidden="true"></div>
+
+  <script src="js/qrcode.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/bingo.js"></script>
+</body>
+</html>

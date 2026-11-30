@@ -129,14 +129,23 @@ javiergalilea/
 │   ├── engine.wasm       # Motor de físicas 2D del bombo y sorteo equiprobable en Rust WASM
 │   └── engine/           # Crate de Rust autónomo (lib.rs, Cargo.toml)
 │
-└── pr_salvapantallas/    # [Subproyecto 16: Salvapantallas · Galería Pantalla Completa (WASM)]
-    ├── index.html        # Experiencia a pantalla completa con HUD auto-ocultable y reloj discreto
-    ├── salvapantallas.css # Diseño obsidian glass, modo inactivo sin cursor y dock extensible
-    ├── salvapantallas.js # Motor principal: registro dinámico, WASM loader, Wake Lock y carrusel
-    ├── GUIA_PRACTICAS.md # Retos guiados paso a paso para practicar JS/Canvas y Rust/WASM
-    ├── scenes/           # 7 escenas independientes + _plantilla_practica.js para crear nuevas
-    ├── engine.wasm       # Motor procedural modular de las 7 escenas en Rust WASM (21 KB)
-    └── engine/           # Crate de Rust modular (math.rs + un módulo .rs por escena)
+├── pr_salvapantallas/    # [Subproyecto 16: Salvapantallas · Galería Pantalla Completa (WASM)]
+│   ├── index.html        # Experiencia a pantalla completa con HUD auto-ocultable y reloj discreto
+│   ├── salvapantallas.css # Diseño obsidian glass, modo inactivo sin cursor y dock extensible
+│   ├── salvapantallas.js # Motor principal: registro dinámico, WASM loader, Wake Lock y carrusel
+│   ├── GUIA_PRACTICAS.md # Retos guiados paso a paso para practicar JS/Canvas y Rust/WASM
+│   ├── scenes/           # 7 escenas independientes + _plantilla_practica.js para crear nuevas
+│   ├── engine.wasm       # Motor procedural modular de las 7 escenas en Rust WASM (21 KB)
+│   └── engine/           # Crate de Rust modular (math.rs + un módulo .rs por escena)
+│
+└── pr_bingo/             # [Subproyecto 17: Bingo Pro Online · 90 Bolas (WASM + Tiempo Real)]
+    ├── index.html        # App dual online: Director/Proyector + App Móvil de Jugador + A4
+    ├── bingo.css         # Diseño Sala de Gala, cartones oficiales 9×3 y maquetación A4
+    ├── js/               # Módulos: bingo.js, net.js (MQTT WSS), audio.js, qrcode.js
+    ├── manifest.json     # Manifiesto PWA instalable con iconos propios (180/192/512)
+    ├── sw.js             # Service Worker para instalación PWA y carga instantánea
+    ├── engine.wasm       # Motor Rust WASM: física 90 bolas, series 6 cartones y Línea/Bingo
+    └── engine/           # Crate de Rust autónomo (lib.rs, Cargo.toml)
 ```
 
 ---

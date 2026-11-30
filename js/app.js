@@ -1283,6 +1283,119 @@
     requestAnimationFrame(draw);
   }
 
+  // --- 18. MINIATURA VIVA: BINGO PRO ONLINE (P17) ---
+  function initThumbBingoPro() {
+    const canvas = document.getElementById('thumbBingoPro');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const ballCols = ['#f5b938', '#e11d48', '#10b981', '#0ea5e9', '#ea580c', '#14b8a6'];
+    const balls = [];
+    for (let i = 0; i < 16; i++) {
+      balls.push({
+        a: (i / 16) * Math.PI * 2,
+        r: 12 + (i % 3) * 11,
+        spd: 0.9 + (i % 4) * 0.28,
+        col: ballCols[i % ballCols.length]
+      });
+    }
+
+    function draw(now) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (canvas.width !== Math.floor(rect.width)) {
+        canvas.width = Math.floor(rect.width);
+        canvas.height = Math.floor(rect.height);
+      }
+      const w = canvas.width;
+      const h = canvas.height;
+      const t = now * 0.0014;
+
+      const bg = ctx.createLinearGradient(0, 0, w, h);
+      bg.addColorStop(0, '#060c12');
+      bg.addColorStop(1, '#0b1e24');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Bombo compacto a la izquierda
+      const cx = w * 0.28;
+      const cy = h * 0.52;
+      const dr = Math.min(w * 0.2, h * 0.36);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, dr, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(8, 18, 28, 0.92)';
+      ctx.fill();
+      ctx.clip();
+      for (const b of balls) {
+        const ang = b.a + t * b.spd;
+        const bx = cx + Math.cos(ang) * Math.min(b.r, dr - 7);
+        const by = cy + Math.sin(ang * 1.15) * Math.min(b.r, dr - 7);
+        ctx.fillStyle = b.col;
+        ctx.beginPath();
+        ctx.arc(bx, by, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fdf9f0';
+        ctx.beginPath();
+        ctx.arc(bx, by, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = '#f5b938';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, dr, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Cartón 9x3 elegante a la derecha con línea brillando
+      const cw = Math.min(w * 0.44, 152);
+      const ch = cw * 0.44;
+      const rx = w * 0.52;
+      const ry = h * 0.52 - ch * 0.5;
+
+      ctx.fillStyle = '#fdf9f0';
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(rx, ry, cw, ch, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      const cellW = (cw - 8) / 9;
+      const cellH = (ch - 8) / 3;
+      const pulseRow = Math.floor(now / 2200) % 3;
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 9; c++) {
+          const filled = ((r * 4 + c * 3) % 9) < 5;
+          const x = rx + 4 + c * cellW;
+          const y = ry + 4 + r * cellH;
+          if (!filled) {
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(x + 1, y + 1, cellW - 2, cellH - 2);
+          } else {
+            ctx.fillStyle = r === pulseRow ? '#fde068' : '#ffffff';
+            ctx.fillRect(x + 1, y + 1, cellW - 2, cellH - 2);
+            if (r === pulseRow || ((r + c) % 3 === 0)) {
+              ctx.fillStyle = r === pulseRow ? '#e11d48' : '#10b981';
+              ctx.beginPath();
+              ctx.arc(x + cellW * 0.5, y + cellH * 0.5, Math.min(cellW, cellH) * 0.34, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+      }
+
+      ctx.fillStyle = '#fde068';
+      ctx.font = '800 9px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('ONLINE · 90 BOLAS · LÍNEA', rx + cw * 0.5, ry + ch + 15);
+      ctx.textAlign = 'start';
+
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+  }
+
   // Iniciar
   initAmbient();
   initThumbParticles();
@@ -1301,4 +1414,5 @@
   initThumbRadarAlert();
   initThumbSorteo();
   initThumbSalvapantallas();
+  initThumbBingoPro();
 })();
