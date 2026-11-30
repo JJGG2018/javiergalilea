@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Tablero Multijugador Online · Javier Galilea</title>
+  <meta name="description" content="Tablero blanco y negro multijugador online en tiempo real. Jugadores de distintos colores se conectan por código o QR y pintan casillas por turnos.">
+  <link rel="canonical" href="https://javiergalilea.es/pr_tablero/">
+  <meta name="theme-color" content="#0c1015">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='50' height='50' fill='%23f5f3ed'/><rect x='50' width='50' height='50' fill='%231b212b'/><rect y='50' width='50' height='50' fill='%231b212b'/><rect x='50' y='50' width='50' height='50' fill='%23e11d48'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="tablero.css">
+</head>
+<body>
+
+  <!-- =================================================================
+       VISTA 1: LOBBY (CREAR SALA O UNIRSE A UNA SALA)
+       ================================================================= -->
+  <section id="lobbyView" class="view-screen active">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a href="../" class="back-btn" title="Volver a javiergalilea.es">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>javiergalilea.es</span>
+        </a>
+        <div class="brand-meta">
+          <span class="exp-tag">EXP #18 · ONLINE</span>
+          <span class="brand-subtitle">Tablero Multijugador</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="lobby-main">
+      <div class="lobby-hero">
+        <div class="hero-board-icon" aria-hidden="true">
+          <span></span><span></span><span></span>
+          <span></span><span></span><span></span>
+          <span></span><span></span><span></span>
+        </div>
+        <div class="lobby-hero-copy">
+          <h1>Tablero Multijugador Online</h1>
+          <p>
+            Tablero blanco y negro sincronizado en tiempo real. Cada jugador elige un color distinto,
+            entra con el código o el QR y, en su turno, clica una casilla para pintarla de su color.
+          </p>
+        </div>
+      </div>
+
+      <div class="lobby-grid">
+        <!-- Tarjeta Crear Sala -->
+        <article class="lobby-card">
+          <div>
+            <span class="card-kicker">Anfitrión · Jugador 1</span>
+            <h2>Crear una Sala</h2>
+            <p class="card-desc">Configura el tablero, elige tu color y comparte el código o el QR con el resto de jugadores.</p>
+          </div>
+
+          <form id="createRoomForm" class="form-stack">
+            <div class="field-row-2">
+              <div class="field">
+                <label for="hostNameInput">Tu nombre</label>
+                <input type="text" id="hostNameInput" maxlength="22" required value="Jugador 1" placeholder="Ej: Javier">
+              </div>
+              <div class="field">
+                <label for="boardSizeSelect">Tamaño del tablero</label>
+                <select id="boardSizeSelect">
+                  <option value="6">6 × 6 (36 casillas)</option>
+                  <option value="8" selected>8 × 8 (64 casillas)</option>
+                  <option value="10">10 × 10 (100 casillas)</option>
+                  <option value="12">12 × 12 (144 casillas)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="roomTitleInput">Nombre de la sala (opcional)</label>
+              <input type="text" id="roomTitleInput" maxlength="40" value="Partida en Tablero" placeholder="Ej: Mesa de pruebas">
+            </div>
+
+            <div class="field">
+              <label>Tu color</label>
+              <div class="color-picker" id="hostColorPicker"></div>
+            </div>
+
+            <div class="lobby-actions">
+              <button type="submit" id="createRoomBtn" class="btn-primary btn-full">
+                <span>Crear Sala y Entrar</span>
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </button>
+              <button type="button" id="resumeRoomBtn" class="btn-secondary btn-full" style="display:none;">
+                <span>Reanudar Sala <strong id="resumeCodeLabel"></strong></span>
+              </button>
+            </div>
+          </form>
+        </article>
+
+        <!-- Tarjeta Unirse a Sala -->
+        <article class="lobby-card">
+          <div>
+            <span class="card-kicker">Móvil · Tablet · Navegador</span>
+            <h2>Unirse a una Sala</h2>
+            <p class="card-desc">Introduce el código de la sala (o abre el enlace/QR) y elige un color para sumarte a la ronda de turnos.</p>
+          </div>
+
+          <form id="joinRoomForm" class="form-stack">
+            <div class="field-row-2">
+              <div class="field">
+                <label for="joinCodeInput">Código de sala</label>
+                <input type="text" id="joinCodeInput" maxlength="10" required placeholder="Ej: TB4829" autocomplete="off" class="mono-upper">
+              </div>
+              <div class="field">
+                <label for="joinNameInput">Tu nombre</label>
+                <input type="text" id="joinNameInput" maxlength="22" required placeholder="Ej: Laura">
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Tu color preferido</label>
+              <div class="color-picker" id="joinColorPicker"></div>
+            </div>
+
+            <div class="lobby-actions">
+              <button type="submit" id="joinRoomBtn" class="btn-primary btn-full">
+                <span>Entrar al Tablero</span>
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            </div>
+          </form>
+        </article>
+      </div>
+    </main>
+  </section>
+
+  <!-- =================================================================
+       VISTA 2: SALA DE JUEGO (TABLERO + TURNOS + JUGADORES)
+       ================================================================= -->
+  <section id="roomView" class="view-screen">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" id="leaveRoomBtn" class="back-btn" title="Salir de la sala">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>Salir</span>
+        </button>
+        <div class="room-code-pill" title="Código de la sala">
+          <span class="code-label">SALA</span>
+          <span id="roomCodeDisplay">------</span>
+        </div>
+        <span id="roomTitleDisplay" class="brand-subtitle">Partida en Tablero</span>
+      </div>
+
+      <div class="topbar-right">
+        <div id="netStatusBadge" class="net-status">
+          <span class="net-dot"></span>
+          <span id="netStatusText">Conectando...</span>
+        </div>
+        <button type="button" id="openQrBtn" class="btn-secondary btn-sm">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+            <path d="M14 14h3v3h-3zM20 14h1v1h-1zM17 19h4v2h-4zM14 20h2v1h-2z"></path>
+          </svg>
+          <span>QR / Invitar</span>
+        </button>
+        <button type="button" id="muteBtn" class="btn-ghost" title="Silenciar o activar sonido">
+          <span id="muteLabel">Sonido ON</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="room-layout">
+      <!-- Columna Principal: Turno + Tablero -->
+      <section class="board-column" aria-label="Tablero de juego">
+        <div id="turnBanner" class="turn-banner">
+          <div class="turn-info">
+            <span id="turnSwatch" class="turn-swatch"></span>
+            <div class="turn-text-group">
+              <span id="turnHeadline" class="turn-headline">Esperando jugadores...</span>
+              <span id="turnSub" class="turn-sub">Comparte el código o QR para que se conecten.</span>
+            </div>
+          </div>
+          <div class="turn-meta">
+            <button type="button" id="passTurnBtn" class="btn-ghost" style="display:none;">Pasar turno</button>
+            <span id="moveCounter" class="move-counter">0 jugadas</span>
+          </div>
+        </div>
+
+        <div class="board-frame" id="boardFrame">
+          <div id="boardCoordsTop" class="board-coords-top" aria-hidden="true"></div>
+          <div class="board-body-row">
+            <div id="boardCoordsLeft" class="board-coords-left" aria-hidden="true"></div>
+            <div id="boardGrid" class="board-grid" role="grid" aria-label="Tablero blanco y negro"></div>
+          </div>
+        </div>
+
+        <div class="board-footer-bar">
+          <span id="lastMoveText">Última jugada: —</span>
+          <span id="boardProgressText" class="board-progress">0 / 64 casillas</span>
+        </div>
+      </section>
+
+      <!-- Barra Lateral: Jugadores + Invitar + Controles de Anfitrión -->
+      <aside class="sidebar">
+        <!-- Jugadores conectados -->
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Jugadores</h3>
+            <span id="playersCountBadge" class="count-badge">0</span>
+          </div>
+          <ul id="playersList" class="players-list"></ul>
+        </div>
+
+        <!-- Invitación rápida -->
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Invitar a la sala</h3>
+          </div>
+          <div class="invite-box">
+            <div id="inviteUrlPreview" class="invite-url-preview"></div>
+            <div class="actions-grid-2">
+              <button type="button" id="copyLinkBtn" class="btn-secondary btn-sm">Copiar enlace</button>
+              <button type="button" id="openNewTabBtn" class="btn-ghost btn-sm" title="Abrir otra pestaña para probar con otro jugador">Nueva pestaña</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controles exclusivos del Anfitrión -->
+        <div id="hostControlsPanel" class="panel" style="display:none;">
+          <div class="panel-head">
+            <h3>Controles de Sala</h3>
+            <span class="count-badge">Anfitrión</span>
+          </div>
+          <div class="control-group">
+            <div class="control-row">
+              <label for="hostBoardSizeSelect">Tamaño</label>
+              <select id="hostBoardSizeSelect">
+                <option value="6">6 × 6</option>
+                <option value="8" selected>8 × 8</option>
+                <option value="10">10 × 10</option>
+                <option value="12">12 × 12</option>
+              </select>
+            </div>
+
+            <label class="toggle-label">
+              <span>Permitir repintar casillas</span>
+              <input type="checkbox" id="allowOverwriteToggle">
+            </label>
+
+            <div class="actions-grid-2">
+              <button type="button" id="undoMoveBtn" class="btn-secondary btn-sm">Deshacer</button>
+              <button type="button" id="skipTurnHostBtn" class="btn-secondary btn-sm">Siguiente turno</button>
+            </div>
+
+            <button type="button" id="resetBoardBtn" class="btn-ghost btn-danger-ghost btn-full">
+              Limpiar tablero
+            </button>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </section>
+
+  <!-- Modal QR -->
+  <div id="qrModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="qrModalTitle">Invitar Jugadores</h3>
+        <button type="button" id="closeQrBtn" class="btn-ghost btn-sm">Cerrar</button>
+      </div>
+      <div class="qr-wrap">
+        <canvas id="qrCanvas"></canvas>
+      </div>
+      <div id="qrCodeBig" class="modal-code-big">------</div>
+      <p class="modal-hint">Escanea el código QR con el móvil o comparte el enlace para unirte directamente a esta sala.</p>
+      <button type="button" id="modalCopyLinkBtn" class="btn-primary btn-full">Copiar enlace de invitación</button>
+    </div>
+  </div>
+
+  <!-- Contenedor de avisos -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="js/qrcode.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/tablero.js"></script>
+</body>
+</html>

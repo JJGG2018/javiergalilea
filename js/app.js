@@ -1396,6 +1396,79 @@
     requestAnimationFrame(draw);
   }
 
+  // --- 18. MINIATURA VIVA: TABLERO MULTIJUGADOR ONLINE (P18) ---
+  function initThumbTablero() {
+    const canvas = document.getElementById('thumbTablero');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    const size = 6;
+    const playerColors = ['#e11d48', '#2563eb', '#10b981', '#f59e0b'];
+    const seq = [
+      [2, 2], [2, 3], [3, 3], [3, 2],
+      [1, 2], [2, 4], [4, 3], [3, 1],
+      [1, 3], [1, 4], [4, 2], [2, 1],
+      [0, 2], [3, 4], [5, 3], [4, 1]
+    ];
+
+    function draw(now) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (canvas.width !== Math.floor(rect.width) && rect.width > 0) {
+        canvas.width = Math.floor(rect.width);
+        canvas.height = Math.floor(rect.height);
+      }
+      const w = canvas.width || 300;
+      const h = canvas.height || 180;
+
+      ctx.fillStyle = '#0c1015';
+      ctx.fillRect(0, 0, w, h);
+
+      const boardPx = Math.min(w * 0.56, h * 0.78);
+      const bx = (w - boardPx) * 0.5;
+      const by = (h - boardPx) * 0.5;
+      const cell = boardPx / size;
+
+      // Marco
+      ctx.fillStyle = '#141a22';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(bx - 6, by - 6, boardPx + 12, boardPx + 12, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      const step = Math.floor((now / 480) % (seq.length + 4));
+      const painted = new Map();
+      let lastKey = null;
+      for (let i = 0; i < Math.min(step, seq.length); i++) {
+        const [r, c] = seq[i];
+        const key = `${r},${c}`;
+        painted.set(key, playerColors[i % playerColors.length]);
+        lastKey = key;
+      }
+
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const x = bx + c * cell;
+          const y = by + r * cell;
+          const key = `${r},${c}`;
+          const col = painted.get(key);
+          ctx.fillStyle = col || ((r + c) % 2 === 0 ? '#f5f3ed' : '#1b212b');
+          ctx.fillRect(x, y, cell + 0.4, cell + 0.4);
+          if (key === lastKey) {
+            ctx.fillStyle = 'rgba(255,255,255,0.92)';
+            ctx.beginPath();
+            ctx.arc(x + cell * 0.5, y + cell * 0.5, cell * 0.16, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+  }
+
   // Iniciar
   initAmbient();
   initThumbParticles();
@@ -1415,4 +1488,5 @@
   initThumbSorteo();
   initThumbSalvapantallas();
   initThumbBingoPro();
+  initThumbTablero();
 })();
