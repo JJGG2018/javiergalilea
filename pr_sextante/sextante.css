@@ -141,6 +141,27 @@ html, body {
   gap: 0.6rem;
 }
 
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.icon-btn:hover,
+.icon-btn.active {
+  border-color: var(--gold);
+  color: var(--gold-bright);
+  background: rgba(240, 185, 91, 0.14);
+}
+
 .telemetry-pills {
   display: flex;
   gap: 0.45rem;
@@ -650,6 +671,23 @@ html, body {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.plotting-card:fullscreen,
+.plotting-card:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  border-radius: 0;
+  border: none;
+  background: #060b14;
+}
+
+.plotting-card:fullscreen .plotting-canvas-wrap,
+.plotting-card:-webkit-full-screen .plotting-canvas-wrap {
+  flex: 1;
+  height: auto;
 }
 
 .plotting-toolbar {

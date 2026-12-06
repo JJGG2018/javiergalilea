@@ -1920,6 +1920,66 @@
       if (opticsState.activeTab === 'calc') drawPlottingChart();
       else if (opticsState.activeTab === 'optics') drawOpticsDiagram();
     });
+
+    // --- PANTALLA COMPLETA (APP COMPLETA Y CARTA NÁUTICA) ---
+    const fsBtn = document.getElementById('fullscreenBtn');
+    const fsEnterIcon = document.getElementById('fsEnterIcon');
+    const fsExitIcon = document.getElementById('fsExitIcon');
+    const chartFsBtn = document.getElementById('chartFullscreenBtn');
+    const plottingCard = document.getElementById('plottingCard');
+
+    function getFsElement() {
+      return document.fullscreenElement || document.webkitFullscreenElement || null;
+    }
+
+    function toggleFullscreen(targetEl) {
+      const current = getFsElement();
+      if (current === targetEl) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) exit.call(document).catch(() => {});
+      } else if (current) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) {
+          Promise.resolve(exit.call(document)).then(() => {
+            const req = targetEl.requestFullscreen || targetEl.webkitRequestFullscreen;
+            if (req) req.call(targetEl).catch(() => {});
+          }).catch(() => {});
+        }
+      } else {
+        const req = targetEl.requestFullscreen || targetEl.webkitRequestFullscreen;
+        if (req) req.call(targetEl).catch(() => {});
+      }
+    }
+
+    function syncFullscreenUI() {
+      const fsEl = getFsElement();
+      const isAnyFs = !!fsEl;
+      if (fsBtn) {
+        fsBtn.classList.toggle('active', isAnyFs);
+        fsBtn.title = isAnyFs ? 'Salir de pantalla completa (Esc)' : 'Pantalla completa';
+      }
+      if (fsEnterIcon) fsEnterIcon.style.display = isAnyFs ? 'none' : '';
+      if (fsExitIcon) fsExitIcon.style.display = isAnyFs ? '' : 'none';
+      if (chartFsBtn) {
+        const isChartFs = fsEl === plottingCard;
+        chartFsBtn.textContent = isChartFs ? '✕' : '⛶';
+        chartFsBtn.title = isChartFs ? 'Salir de pantalla completa' : 'Carta a pantalla completa';
+      }
+      requestAnimationFrame(() => {
+        if (opticsState.activeTab === 'calc') drawPlottingChart();
+        else if (opticsState.activeTab === 'optics') drawOpticsDiagram();
+      });
+    }
+
+    if (fsBtn) {
+      fsBtn.addEventListener('click', () => toggleFullscreen(document.documentElement));
+    }
+    if (chartFsBtn && plottingCard) {
+      chartFsBtn.addEventListener('click', () => toggleFullscreen(plottingCard));
+    }
+
+    document.addEventListener('fullscreenchange', syncFullscreenUI);
+    document.addEventListener('webkitfullscreenchange', syncFullscreenUI);
   }
 
   // --- CARGA DEL MOTOR RUST WEBASSEMBLY ---
