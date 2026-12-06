@@ -138,14 +138,26 @@ javiergalilea/
 │   ├── engine.wasm       # Motor procedural modular de las 7 escenas en Rust WASM (21 KB)
 │   └── engine/           # Crate de Rust modular (math.rs + un módulo .rs por escena)
 │
-└── pr_bingo/             # [Subproyecto 17: Bingo Pro Online · 90 Bolas (WASM + Tiempo Real)]
-    ├── index.html        # App dual online: Director/Proyector + App Móvil de Jugador + A4
-    ├── bingo.css         # Diseño Sala de Gala, cartones oficiales 9×3 y maquetación A4
-    ├── js/               # Módulos: bingo.js, net.js (MQTT WSS), audio.js, qrcode.js
-    ├── manifest.json     # Manifiesto PWA instalable con iconos propios (180/192/512)
-    ├── sw.js             # Service Worker para instalación PWA y carga instantánea
-    ├── engine.wasm       # Motor Rust WASM: física 90 bolas, series 6 cartones y Línea/Bingo
-    └── engine/           # Crate de Rust autónomo (lib.rs, Cargo.toml)
+├── pr_bingo/             # [Subproyecto 17: Bingo Pro Online · 90 Bolas (WASM + Tiempo Real)]
+│   ├── index.html        # App dual online: Director/Proyector + App Móvil de Jugador + A4
+│   ├── bingo.css         # Diseño Sala de Gala, cartones oficiales 9×3 y maquetación A4
+│   ├── js/               # Módulos: bingo.js, net.js (MQTT WSS), audio.js, qrcode.js
+│   ├── manifest.json     # Manifiesto PWA instalable con iconos propios (180/192/512)
+│   ├── sw.js             # Service Worker para instalación PWA y carga instantánea
+│   ├── engine.wasm       # Motor Rust WASM: física 90 bolas, series 6 cartones y Línea/Bingo
+│   └── engine/           # Crate de Rust autónomo (lib.rs, Cargo.toml)
+│
+├── pr_tablero/           # [Subproyecto 18: Tablero Multijugador Online (Turnos + QR)]
+│   ├── index.html        # Tablero blanco y negro sincronizado en tiempo real
+│   ├── tablero.css       # Interfaz y estilos del tablero
+│   └── js/               # Módulos: tablero.js, net.js, audio.js, qrcode.js
+│
+└── pr_sextante/          # [Subproyecto 19: Sextante Marino & Navegación Astronómica (WASM)]
+    ├── index.html        # Calculadora Marcq St. Hilaire, Carta de Trazado y Simulador Óptico
+    ├── sextante.css      # Diseño náutico obsidian/latón, tabla de reducción y controles
+    ├── sextante.js       # Carta náutica interactiva (zoom/pan), Running Fix y óptica α = 2β
+    ├── engine.wasm       # Motor astronómico f64 no_std en Rust WASM (9.2 KB)
+    └── engine/           # Crate de Rust autónomo: efemérides J2000, 15 estrellas y mínimos cuadrados
 ```
 
 ---

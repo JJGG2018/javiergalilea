@@ -1469,6 +1469,127 @@
     requestAnimationFrame(draw);
   }
 
+  // --- 19. MINIATURA VIVA: SEXTANTE MARINO & MARCQ ST. HILAIRE (P19) ---
+  function initThumbSextante() {
+    const canvas = document.getElementById('thumbSextante');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    function draw(now) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (canvas.width !== Math.floor(rect.width) && rect.width > 0) {
+        canvas.width = Math.floor(rect.width);
+        canvas.height = Math.floor(rect.height);
+      }
+      const w = canvas.width || 300;
+      const h = canvas.height || 180;
+
+      // Fondo nocturno oceánico
+      const bg = ctx.createRadialGradient(w * 0.5, h * 0.45, 10, w * 0.5, h * 0.5, w * 0.7);
+      bg.addColorStop(0, '#0e1d36');
+      bg.addColorStop(1, '#060a14');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Cuadrícula sutil de carta náutica
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      for (let x = 24; x < w; x += 32) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 20; y < h; y += 32) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      const t = now * 0.0012;
+      // Izquierda: Arco de sextante de latón + alidada oscilando
+      const sx = w * 0.30;
+      const sy = h * 0.25;
+      const sr = Math.min(w * 0.28, h * 0.56);
+      const a0 = Math.PI * 0.5 + 0.48;
+      const a1 = a0 - Math.PI / 3;
+      const beta = 0.25 + (Math.sin(t) * 0.5 + 0.5) * 0.52;
+      const arm = a0 - beta;
+
+      ctx.strokeStyle = 'rgba(240, 185, 91, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(a0) * sr, sy + Math.sin(a0) * sr);
+      ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(a1) * sr, sy + Math.sin(a1) * sr);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#f0b95b';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, a1, a0);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + Math.cos(arm) * (sr + 3), sy + Math.sin(arm) * (sr + 3));
+      ctx.stroke();
+
+      // Rayo solar reflejado
+      const alpha = beta * 2;
+      ctx.strokeStyle = '#fde068';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(sx + Math.cos(-alpha) * 44, sy + Math.sin(-alpha) * 44);
+      ctx.lineTo(sx, sy);
+      ctx.lineTo(sx - 24, sy + 18);
+      ctx.lineTo(sx + 28, sy + 18);
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde068';
+      ctx.beginPath();
+      ctx.arc(sx + Math.cos(-alpha) * 44, sy + Math.sin(-alpha) * 44, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Derecha: Cruce de 3 Rectas de Altura (Marcq St. Hilaire) + So
+      const fx = w * 0.72;
+      const fy = h * 0.50;
+      const lops = [
+        { ang: -0.35, off: 2,  col: '#38bdf8' },
+        { ang: 0.95,  off: -2, col: '#f0b95b' },
+        { ang: 2.05,  off: 1.5, col: '#34d399' }
+      ];
+
+      lops.forEach(l => {
+        const dx = Math.cos(l.ang), dy = Math.sin(l.ang);
+        const nx = -dy * l.off, ny = dx * l.off;
+        ctx.strokeStyle = l.col;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(fx + nx - dx * 52, fy + ny - dy * 52);
+        ctx.lineTo(fx + nx + dx * 52, fy + ny + dy * 52);
+        ctx.stroke();
+      });
+
+      // Punto So parpadeante
+      const pulse = 5.5 + Math.sin(t * 2.5) * 1.5;
+      ctx.strokeStyle = '#fde068';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(fx, fy, pulse, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#fde068';
+      ctx.beginPath();
+      ctx.arc(fx, fy, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fde068';
+      ctx.font = '700 9px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('α = 2β · MARCQ ST. HILAIRE · RUST WASM', w * 0.5, h - 10);
+      ctx.textAlign = 'start';
+
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+  }
+
   // Iniciar
   initAmbient();
   initThumbParticles();
@@ -1489,4 +1610,5 @@
   initThumbSalvapantallas();
   initThumbBingoPro();
   initThumbTablero();
+  initThumbSextante();
 })();

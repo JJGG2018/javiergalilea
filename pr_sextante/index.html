@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sextante Marino & Navegación Astronómica (WASM) — Javier Galilea</title>
+  <meta name="description" content="Calculadora de navegación astronómica por el método de Marcq St. Hilaire, efemérides solares J2000 y 15 estrellas en Rust WebAssembly, carta de trazado interactiva y simulador óptico de sextante marino.">
+  <link rel="canonical" href="https://javiergalilea.es/pr_sextante/">
+  <meta name="theme-color" content="#070b14">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>">
+  <link rel="stylesheet" href="sextante.css">
+</head>
+<body>
+  <!-- Barra Superior -->
+  <header class="lab-topbar">
+    <div class="topbar-left">
+      <a href="../" class="back-btn" title="Volver a la página principal">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>javiergalilea.es</span>
+      </a>
+      <div class="lab-title-group">
+        <span class="lab-badge">EXP #19 · NAVEGACIÓN ASTRONÓMICA</span>
+        <h1>Sextante Marino · Marcq St. Hilaire</h1>
+      </div>
+    </div>
+
+    <nav class="mode-tabs" role="tablist" aria-label="Vistas del laboratorio">
+      <button type="button" class="mode-tab active" data-tab="calc" role="tab" aria-selected="true">
+        <span>🧭 Carta & Cálculo</span>
+      </button>
+      <button type="button" class="mode-tab" data-tab="optics" role="tab" aria-selected="false">
+        <span>🔭 Simulador Óptico</span>
+      </button>
+      <button type="button" class="mode-tab" data-tab="guide" role="tab" aria-selected="false">
+        <span>📖 Guía & Fórmulas</span>
+      </button>
+    </nav>
+
+    <div class="topbar-right">
+      <div class="telemetry-pills">
+        <span class="stat-pill" title="Motor Rust no_std f64 compilado a WebAssembly">
+          <span class="status-dot" id="wasmStatusDot"></span>
+          <strong id="wasmStatusText">WASM</strong>
+        </span>
+        <span class="stat-pill" title="Tiempo de cálculo de la solución en Rust WASM">
+          <strong id="wasmTimeStat">0.00</strong> ms
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ====================================================================== -->
+  <!-- VISTA 1: CALCULADORA MARCQ ST. HILAIRE + CARTA DE TRAZADO              -->
+  <!-- ====================================================================== -->
+  <main id="tab-calc" class="workspace-view active">
+    <div class="calc-layout">
+      <!-- PANEL IZQUIERDO: DATOS, ESTIMA, DERROTA Y OBSERVACIONES -->
+      <aside class="control-column">
+        <!-- Tarjeta de bienvenida para novatos -->
+        <section class="panel-card novice-banner">
+          <div class="novice-banner-top">
+            <span class="novice-ico">🎓</span>
+            <div>
+              <strong>¿Primera vez usando un sextante?</strong>
+              <p>Aprende paso a paso cómo bajar el Sol y qué 5 datos tienes que apuntar en tu libreta antes de calcular.</p>
+            </div>
+          </div>
+          <div class="novice-actions">
+            <button type="button" class="btn-add" id="startGuidedBtn">🔭 Práctica paso a paso</button>
+            <button type="button" class="text-btn" id="openFieldSheetBtn">📋 Qué datos sacar</button>
+          </div>
+        </section>
+
+        <!-- Escenarios rápidos -->
+        <section class="panel-card presets-card">
+          <div class="panel-header">
+            <h2>Escenarios de Prueba</h2>
+            <span class="mini-tag">Sin tablas · J2000</span>
+          </div>
+          <div class="preset-grid">
+            <button type="button" class="preset-btn active" data-preset="sun_running">
+              <span class="preset-ico">☀️</span>
+              <div>
+                <strong>Sol Mañana + Mediodía</strong>
+                <small>Running Fix · 6 kn al W</small>
+              </div>
+            </button>
+            <button type="button" class="preset-btn" data-preset="stars_3">
+              <span class="preset-ico">⭐</span>
+              <div>
+                <strong>3 Estrellas (Crepúsculo)</strong>
+                <small>Corte ideal · Cádiz</small>
+              </div>
+            </button>
+            <button type="button" class="preset-btn" data-preset="stars_outlier">
+              <span class="preset-ico">⚠️</span>
+              <div>
+                <strong>Detectar Medida Mala</strong>
+                <small>3 estrellas · 1 con error</small>
+              </div>
+            </button>
+            <button type="button" class="preset-btn" data-preset="single_lop">
+              <span class="preset-ico">📐</span>
+              <div>
+                <strong>1 Recta de Altura</strong>
+                <small>Ejemplo Atlántico</small>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <!-- Situación Estimada (Se) y Derrota -->
+        <section class="panel-card">
+          <div class="panel-header">
+            <h2>Situación Estimada (S<sub>e</sub>) & Derrota</h2>
+            <button type="button" class="text-btn" id="zeroSpeedBtn" title="Poner velocidad a 0 nudos (barco fondeado)">⚓ Fondeado</button>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="seLatInput">Latitud S<sub>e</sub> (° N+ / S−)</label>
+              <input type="number" id="seLatInput" step="0.01" min="-85" max="85" value="40.00">
+              <span class="field-hint" id="seLatDms">40° 00.0' N</span>
+            </div>
+            <div class="field">
+              <label for="seLonInput">Longitud S<sub>e</sub> (° E+ / W−)</label>
+              <input type="number" id="seLonInput" step="0.01" min="-180" max="180" value="-10.20">
+              <span class="field-hint" id="seLonDms">010° 12.0' W</span>
+            </div>
+            <div class="field">
+              <label for="cogInput">Rumbo Verdadero (R<sub>v</sub> °)</label>
+              <input type="number" id="cogInput" step="1" min="0" max="359" value="270">
+              <span class="field-hint" id="cogHint">270° (Oeste)</span>
+            </div>
+            <div class="field">
+              <label for="sogInput">Velocidad (nudos)</label>
+              <input type="number" id="sogInput" step="0.5" min="0" max="40" value="6.0">
+              <span class="field-hint" id="sogHint">Running Fix activo</span>
+            </div>
+          </div>
+          <p class="helper-note">
+            La estima S<sub>e</sub> puede tener 20–30 millas de error: el solucionador iterativo en Rust converge a la posición real en el instante de la última observación.
+          </p>
+        </section>
+
+        <!-- Lista de Observaciones del Sextante -->
+        <section class="panel-card obs-panel">
+          <div class="panel-header">
+            <h2>Observaciones del Sextante (<span id="obsCountBadge">0</span>)</h2>
+            <button type="button" class="btn-add" id="addObsBtn">+ Añadir medida</button>
+          </div>
+          <div id="obsList" class="obs-list"></div>
+        </section>
+      </aside>
+
+      <!-- COLUMNA DERECHA: CARTA DE TRAZADO + RESULTADOS + TABLA ALMANAQUE -->
+      <section class="chart-column">
+        <!-- Tarjeta de Resultado Principal -->
+        <div class="fix-summary-bar" id="fixSummaryBar">
+          <div class="fix-main">
+            <span class="fix-label" id="fixStatusLabel">SITUACIÓN OBSERVADA (S<sub>o</sub>)</span>
+            <div class="fix-coords-nautical" id="fixCoordsNautical">Calculando...</div>
+            <div class="fix-coords-sub">
+              <span id="fixCoordsDecimal">—</span>
+              <button type="button" class="chip-action" id="copyCoordsBtn" title="Copiar coordenadas decimales">📋 Copiar</button>
+              <a href="#" target="_blank" rel="noopener" class="chip-action" id="openOsmLink" title="Ver posición en OpenStreetMap">🗺️ Ver mapa ↗</a>
+            </div>
+          </div>
+
+          <div class="fix-metrics">
+            <div class="metric-box">
+              <span class="metric-label">Desde S<sub>e</sub></span>
+              <strong class="metric-val" id="metricSeDist">—</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Ángulo de corte</span>
+              <strong class="metric-val" id="metricCut">—</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Error RMS</span>
+              <strong class="metric-val" id="metricRms">—</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Iteraciones</span>
+              <strong class="metric-val" id="metricIters">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Alerta de residuo / diagnóstico geométrico -->
+        <div id="diagnosticBanner" class="diagnostic-banner hidden"></div>
+
+        <!-- Carta Náutica de Trazado Interactiva (Canvas) -->
+        <div class="plotting-card">
+          <div class="plotting-toolbar">
+            <div class="plotting-title">
+              <span class="plot-dot"></span>
+              <strong>Carta de Trazado · Marcq St. Hilaire</strong>
+              <span class="plot-scale-pill" id="plotScaleReadout">Escala: 10 NM</span>
+            </div>
+            <div class="plotting-actions">
+              <label class="toggle-chip" title="Mostrar rectas antes del traslado por derrota">
+                <input type="checkbox" id="toggleTransferred" checked>
+                <span>Traslado</span>
+              </label>
+              <label class="toggle-chip" title="Mostrar líneas de azimut desde Se">
+                <input type="checkbox" id="toggleAzimuth" checked>
+                <span>Azimutes</span>
+              </label>
+              <button type="button" class="tool-btn" id="zoomInChartBtn" title="Acercar carta">+</button>
+              <button type="button" class="tool-btn" id="zoomOutChartBtn" title="Alejar carta">−</button>
+              <button type="button" class="tool-btn" id="resetChartBtn" title="Encuadrar todo">⌖ Encuadrar</button>
+            </div>
+          </div>
+          <div class="plotting-canvas-wrap">
+            <canvas id="plottingCanvas" aria-label="Carta náutica de trazado de rectas de altura"></canvas>
+            <div class="chart-legend">
+              <span><i class="leg-se"></i> S<sub>e</sub> Estima</span>
+              <span><i class="leg-so"></i> S<sub>o</sub> Situación</span>
+              <span><i class="leg-lop"></i> Recta de Altura (LoP)</span>
+              <span><i class="leg-hat"></i> Triángulo de error</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabla de Reducción del Sextante y Efemérides -->
+        <section class="panel-card table-card">
+          <div class="panel-header">
+            <h2>Reducción de Alturas & Efemérides Calculadas (Rust f64)</h2>
+            <span class="mini-tag">1′ de arco = 1 milla náutica</span>
+          </div>
+          <div class="table-scroll">
+            <table class="reduction-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Astro / Hora UTC</th>
+                  <th>GHA (hG)</th>
+                  <th>Dec (d)</th>
+                  <th>a<sub>i</sub> (H<sub>s</sub>)</th>
+                  <th>Dep.</th>
+                  <th>Refr.</th>
+                  <th>SD</th>
+                  <th>a<sub>v</sub> (H<sub>o</sub>)</th>
+                  <th>a<sub>e</sub> (H<sub>c</sub>)</th>
+                  <th>Z<sub>v</sub></th>
+                  <th>Δa (NM)</th>
+                  <th>Residuo</th>
+                </tr>
+              </thead>
+              <tbody id="reductionTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <!-- ====================================================================== -->
+  <!-- VISTA 2: SIMULADOR ÓPTICO DEL SEXTANTE (DOBLE REFLEXIÓN + ANTEOJO)     -->
+  <!-- ====================================================================== -->
+  <main id="tab-optics" class="workspace-view">
+    <!-- BARRA DE PRÁCTICA GUIADA PASO A PASO PARA NOVATOS -->
+    <section class="panel-card guided-mission-card">
+      <div class="guided-head">
+        <div>
+          <span class="guide-kicker">PRÁCTICA GUIADA PARA NOVATOS · PASO A PASO</span>
+          <h2>Cómo tomar una altura del Sol con el sextante</h2>
+        </div>
+        <button type="button" class="tool-btn" id="restartGuidedBtn">🔄 Empezar desde el Paso 1</button>
+      </div>
+
+      <div class="guided-steps-track" id="guidedStepsTrack">
+        <div class="g-step active" data-step="1">
+          <span class="g-num">1</span>
+          <div><strong>Filtros</strong><small>Protege tus ojos</small></div>
+        </div>
+        <div class="g-step" data-step="2">
+          <span class="g-num">2</span>
+          <div><strong>Alidada (°)</strong><small>Baja el Sol</small></div>
+        </div>
+        <div class="g-step" data-step="3">
+          <span class="g-num">3</span>
+          <div><strong>Tambor (′)</strong><small>Roza el mar</small></div>
+        </div>
+        <div class="g-step" data-step="4">
+          <span class="g-num">4</span>
+          <div><strong>Balanceo (U)</strong><small>Halla la vertical</small></div>
+        </div>
+        <div class="g-step" data-step="5">
+          <span class="g-num">5</span>
+          <div><strong>¡TOP! Anotar</strong><small>5 datos a la carta</small></div>
+        </div>
+      </div>
+
+      <div class="guided-instruction-box" id="guidedInstructionBox">
+        <strong id="guidedStepTitle">Paso 1 de 5 · Abate los filtros solares</strong>
+        <p id="guidedStepDesc">Activa la casilla «🕶️ Filtros solares puestos» antes de mirar al Sol. En un sextante real son cristales tintados que se bajan delante de los espejos para no dañar la vista.</p>
+      </div>
+    </section>
+
+    <div class="optics-layout">
+      <!-- Izquierda: Esquema de Doble Reflexión + Libreta de Datos -->
+      <div class="optics-left-col">
+        <section class="panel-card optics-card">
+          <div class="panel-header">
+            <div>
+              <h2>Óptica de Doble Reflexión (α = 2β)</h2>
+              <p class="sub-caption">Un arco físico de 60° mide alturas de hasta 120° al girar el rayo el doble que el espejo de índice.</p>
+            </div>
+            <div class="optics-angle-badges">
+              <span class="angle-pill">β espejos: <strong id="betaReadout">22.5°</strong></span>
+              <span class="angle-pill gold">α lectura: <strong id="alphaReadout">45° 00.0'</strong></span>
+            </div>
+          </div>
+          <div class="optics-canvas-wrap">
+            <canvas id="opticsDiagramCanvas" aria-label="Esquema interactivo de doble reflexión del sextante"></canvas>
+          </div>
+        </section>
+
+        <!-- Libreta de Bitácora: Qué 5 datos sacas de esta medida -->
+        <section class="panel-card logbook-card">
+          <div class="panel-header">
+            <h2>📋 Libreta de Bitácora · Los 5 datos que debes apuntar</h2>
+            <span class="mini-tag">Lo que metes en la calculadora</span>
+          </div>
+          <div class="logbook-grid">
+            <div class="log-item">
+              <span class="log-num">1</span>
+              <div>
+                <small>Hora UTC exacta (al segundo)</small>
+                <strong id="logUtcClock">--:--:-- UTC</strong>
+              </div>
+            </div>
+            <div class="log-item">
+              <span class="log-num">2</span>
+              <div>
+                <small>Altura instrumental H<sub>s</sub> (3 escalas)</small>
+                <strong id="logHsValue">44° 30.0'</strong>
+              </div>
+            </div>
+            <div class="log-item">
+              <span class="log-num">3</span>
+              <div>
+                <small>Astro y borde medido</small>
+                <strong>☀️ Sol · Limbo inferior</strong>
+              </div>
+            </div>
+            <div class="log-item">
+              <span class="log-num">4</span>
+              <div>
+                <small>Error de índice (comprobado a 0°)</small>
+                <strong>0.0′ (sin desajuste)</strong>
+              </div>
+            </div>
+            <div class="log-item">
+              <span class="log-num">5</span>
+              <div>
+                <small>Altura de tus ojos sobre el mar</small>
+                <strong>3.0 m (cubierta + estatura)</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Derecha: Vista por el Anteojo + Controles reales -->
+      <section class="panel-card optics-card">
+        <div class="panel-header">
+          <div>
+            <h2>Vista por el Anteojo · "Bajar el Sol"</h2>
+            <p class="sub-caption">Mitad izquierda espejada (Sol reflejado) · Mitad derecha transparente (horizonte real).</p>
+          </div>
+          <span class="angle-pill" id="trainerStatusPill">Objetivo: tangencia en U</span>
+        </div>
+
+        <div class="eyepiece-wrap">
+          <canvas id="eyepieceCanvas" aria-label="Vista por el anteojo del sextante"></canvas>
+        </div>
+
+        <div class="sextant-controls">
+          <div class="optics-toggles" id="ctrlStepFilters">
+            <label class="toggle-chip">
+              <input type="checkbox" id="simFiltersCheck" checked>
+              <span>🕶️ Paso 1: Filtros solares puestos</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="simAutoRockCheck">
+              <span>🌊 Balanceo automático</span>
+            </label>
+            <button type="button" class="tool-btn" id="simNewTargetBtn">🎲 Nuevo Sol</button>
+          </div>
+
+          <div class="control-row" id="ctrlStepDeg">
+            <label for="simDegSlider">
+              <span>Paso 2 · Alidada (Limbo — Grados enteros)</span>
+              <strong id="simDegVal">44°</strong>
+            </label>
+            <input type="range" id="simDegSlider" min="0" max="90" step="1" value="44">
+          </div>
+
+          <div class="control-row" id="ctrlStepMin">
+            <label for="simMinSlider">
+              <span>Paso 3 · Tambor micrométrico (Minutos y décimas)</span>
+              <strong id="simMinVal">30.0'</strong>
+            </label>
+            <input type="range" id="simMinSlider" min="0" max="59.9" step="0.1" value="30.0">
+          </div>
+
+          <div class="control-row" id="ctrlStepRoll">
+            <label for="simRollSlider">
+              <span>Paso 4 · Balanceo de muñeca (Arco en U — busca el punto más bajo en 0°)</span>
+              <strong id="simRollVal">0°</strong>
+            </label>
+            <input type="range" id="simRollSlider" min="-25" max="25" step="0.5" value="0">
+          </div>
+
+          <!-- Desglose visual de las 3 escalas del sextante -->
+          <div class="three-scales-bar">
+            <div class="scale-chip">
+              <small>Limbo (arco)</small>
+              <strong id="scaleLimboVal">44°</strong>
+            </div>
+            <span class="scale-plus">+</span>
+            <div class="scale-chip">
+              <small>Tambor (min)</small>
+              <strong id="scaleDrumVal">30′</strong>
+            </div>
+            <span class="scale-plus">+</span>
+            <div class="scale-chip">
+              <small>Nonio (décimas)</small>
+              <strong id="scaleVernierVal">0.0′</strong>
+            </div>
+            <span class="scale-eq">=</span>
+            <div class="scale-chip total">
+              <small>Altura H<sub>s</sub></small>
+              <strong id="simTotalReadout">44° 30.0'</strong>
+            </div>
+          </div>
+
+          <div class="optics-action-bar" id="ctrlStepSend">
+            <div class="vernier-readout">
+              <span>Paso 5 · Diagnóstico en vivo:</span>
+              <small id="simAccuracyFeedback">Ajusta hasta que el borde inferior del Sol roce el horizonte.</small>
+            </div>
+            <button type="button" class="btn-primary-gold" id="sendSightToCalcBtn">
+              ⏱️ ¡TOP! Cantar Hora y Enviar a la Carta
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ====================================================================== -->
+  <!-- VISTA 3: GUÍA PRÁCTICA PARA NOVATOS Y FÓRMULAS                         -->
+  <!-- ====================================================================== -->
+  <main id="tab-guide" class="workspace-view">
+    <!-- Hoja de campo completa: qué datos sacar exactamente -->
+    <section class="panel-card field-sheet-card">
+      <div class="panel-header">
+        <div>
+          <span class="guide-kicker">HOJA DE CAMPO PARA NOVATOS · QUÉ ANOTAR EN CUBIERTA</span>
+          <h2>Los 6 datos exactos que necesitas sacar antes de calcular tu posición</h2>
+        </div>
+        <button type="button" class="btn-add" id="guideToOpticsBtn">🔭 Practicar en el Simulador</button>
+      </div>
+      <div class="table-scroll">
+        <table class="field-sheet-table">
+          <thead>
+            <tr>
+              <th>Dato a apuntar</th>
+              <th>De dónde se saca en el barco</th>
+              <th>Ejemplo real</th>
+              <th>Por qué es imprescindible</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Fecha y Hora UTC exacta</strong></td>
+              <td>Reloj/cronómetro puesto en hora UTC (Greenwich, sin horario de verano). Al cantar «¡TOP!» en el instante del toque.</td>
+              <td><code>2026-06-21 · 09:15:04 UTC</code></td>
+              <td>La Tierra gira 15°/hora: un error de solo <strong>4 segundos</strong> desplaza tu posición <strong>1 milla náutica</strong> en el ecuador.</td>
+            </tr>
+            <tr>
+              <td><strong>2. Altura del sextante (H<sub>s</sub> / a<sub>i</sub>)</strong></td>
+              <td>Se lee en 3 piezas del sextante: <strong>grados</strong> en el arco (limbo), <strong>minutos</strong> en el tambor micrométrico y <strong>décimas</strong> en el nonio.</td>
+              <td><code>47° 04.2′</code></td>
+              <td>Es el ángulo medido entre el horizonte del mar y el borde inferior del Sol (o el centro de una estrella).</td>
+            </tr>
+            <tr>
+              <td><strong>3. Error de índice (IE)</strong></td>
+              <td>Pon el sextante a <code>0° 00.0′</code> y mira al horizonte: gira el tambor hasta unir las dos mitades del mar. Lo que marque es tu IE.</td>
+              <td><code>−1.2′</code> (o <code>0.0′</code>)</td>
+              <td>Corrige el pequeño desajuste mecánico de los espejos de tu sextante (se comprueba antes de medir).</td>
+            </tr>
+            <tr>
+              <td><strong>4. Altura del ojo sobre el mar</strong></td>
+              <td>Mide desde la línea de flotación hasta la cubierta donde estás de pie y suma la altura de tus ojos (~1,6 m).</td>
+              <td><code>3.0 m</code></td>
+              <td>Al estar elevado miras el horizonte ligeramente hacia abajo (depresión del horizonte: <code>−1.76√h</code>).</td>
+            </tr>
+            <tr>
+              <td><strong>5. Situación Estimada (S<sub>e</sub>)</strong></td>
+              <td>Tu posición aproximada de la carta (último punto conocido + millas navegadas). <strong>No hace falta que sea exacta</strong>.</td>
+              <td><code>40° 00′ N, 010° 12′ W</code></td>
+              <td>Es el punto de arranque del método Marcq St. Hilaire; aunque falle por 20–30 millas el resultado final es exacto.</td>
+            </tr>
+            <tr>
+              <td><strong>6. Rumbo (R<sub>v</sub>) y Velocidad (nudos)</strong></td>
+              <td>Compás de gobierno (corregido al Norte verdadero) y corredera/velocidad media entre una observación y la siguiente.</td>
+              <td><code>Rv 270° · 6.0 nudos</code></td>
+              <td>Solo si el barco navega entre 2 medidas del Sol (<em>Running Fix</em>): permite trasladar la 1ª recta hasta la hora de la 2ª.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="novice-summary-strip">
+        <strong>💡 Regla de oro para tu primera vez:</strong> Toma <strong>2 alturas del Sol separadas 2–3 horas</strong> (por ejemplo a las 09:30 y al mediodía 12:30 UTC) o <strong>3 estrellas en el crepúsculo</strong> repartidas en distintas direcciones. Con esos datos en la pestaña <em>Carta & Cálculo</em>, el motor Rust te da tu latitud y longitud sin abrir ningún libro de tablas.
+      </div>
+    </section>
+
+    <div class="guide-grid">
+      <article class="panel-card guide-card">
+        <span class="guide-kicker">01 · ÓPTICA</span>
+        <h2>Por qué un arco de 60° mide hasta 120°</h2>
+        <p>
+          El sextante resuelve el problema de medir alturas sobre una cubierta en movimiento superponiendo el astro y el horizonte mediante <strong>doble reflexión</strong>: ambos se balancean a la vez en el anteojo.
+        </p>
+        <div class="formula-box">α = 2β</div>
+        <ul class="guide-list">
+          <li><strong>Espejo de índice (grande):</strong> montado en el eje de la alidada; gira al deslizarla por el limbo.</li>
+          <li><strong>Espejo de horizonte (pequeño):</strong> fijo y partido en dos mitades verticales — media transparente (horizonte) y media espejada (astro reflejado).</li>
+          <li>La escala grabada en el arco de 60° ya viene multiplicada por 2, leyendo de 0° a 120°.</li>
+        </ul>
+      </article>
+
+      <article class="panel-card guide-card">
+        <span class="guide-kicker">02 · PROCEDIMIENTO EN CUBIERTA</span>
+        <h2>Los 5 pasos para "bajar" el Sol</h2>
+        <ol class="guide-steps">
+          <li><strong>Filtros y limbo a cero:</strong> abate los filtros solares delante de ambos espejos. Pon la alidada en 0° y apunta al Sol.</li>
+          <li><strong>Bajar el astro:</strong> aprieta la pinza de la alidada y deslízala hacia delante mientras bajas el anteojo hacia el horizonte.</li>
+          <li><strong>Tambor micrométrico:</strong> suelta la pinza y gira el tornillo fino en décimas de minuto hasta rozar el horizonte.</li>
+          <li><strong>Balancear (arco en U):</strong> gira la muñeca a izquierda y derecha; ajusta hasta que el limbo inferior toque el mar en el punto más bajo de la U.</li>
+          <li><strong>Cantar hora y leer:</strong> anota la hora UTC al segundo y lee grados (limbo), minutos (tambor) y décimas (nonio).</li>
+        </ol>
+      </article>
+
+      <article class="panel-card guide-card">
+        <span class="guide-kicker">03 · CORRECCIONES DEL SEXTANTE</span>
+        <h2>De la altura instrumental (a<sub>i</sub>) a la verdadera (a<sub>v</sub>)</h2>
+        <ul class="guide-list">
+          <li><strong>Error de índice (IE):</strong> desajuste mecánico de los espejos comprobado mirando el horizonte a 0°.</li>
+          <li><strong>Depresión del horizonte (Dip):</strong> <code>−1.76′ × √(altura en metros)</code> porque tus ojos están elevados sobre el nivel del mar.</li>
+          <li><strong>Refracción atmosférica:</strong> la atmósfera curva la luz hacia abajo haciendo que el astro parezca más alto (fórmula de Bennett).</li>
+          <li><strong>Semidiámetro (SD):</strong> ~16′ de arco sumados si mediste el limbo inferior del Sol (o restados en el superior). En estrellas es 0′.</li>
+        </ul>
+      </article>
+
+      <article class="panel-card guide-card">
+        <span class="guide-kicker">04 · MARCQ ST. HILAIRE & RUNNING FIX</span>
+        <h2>De la altura a tu posición en la carta</h2>
+        <div class="formula-box">sin(a<sub>e</sub>) = sin(l)·sin(d) + cos(l)·cos(d)·cos(P)</div>
+        <div class="formula-box">Δa = a<sub>v</sub> − a<sub>e</sub> &nbsp;(1′ = 1 milla náutica)</div>
+        <p>
+          Desde tu situación estimada <strong>S<sub>e</sub></strong>, trazas el azimut <strong>Z</strong> y llevas <strong>Δa</strong> millas (hacia el astro si es positiva, en sentido contrario si es negativa). La perpendicular es tu <strong>Recta de Altura</strong>.
+        </p>
+        <p>
+          Con <strong>2 medidas</strong> obtienes un cruce (ideal a 90°). Con <strong>3 o más</strong> (ideal cada 120°) formas un <em>triángulo de error (cocked hat)</em> que te confirma al instante si todas las lecturas son fiables. Si el barco navega entre medidas, el motor Rust traslada las rectas previas según tu rumbo y velocidad.
+        </p>
+      </article>
+    </div>
+  </main>
+
+  <script src="sextante.js"></script>
+</body>
+</html>

@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   build-and-verify:
-    name: "🔍 Verificar 17 Proyectos, Binarios WASM y Empaquetar"
+    name: "🔍 Verificar 18 Proyectos WASM y Empaquetar"
     runs-on: ubuntu-latest
     steps:
       - name: "📥 Descargar código fuente del repositorio"
@@ -69,6 +69,7 @@ jobs:
           check_project "15" "Bombo Digital Sorteo Capi Club" "pr_sorteo"
           check_project "16" "Salvapantallas · Galería Fullscreen" "pr_salvapantallas"
           check_project "17" "Bingo Pro Online · 90 Bolas" "pr_bingo"
+          check_project "18" "Sextante Marino & Marcq St. Hilaire" "pr_sextante"
 
       - name: "⚙️ Configurar entorno de GitHub Pages"
         uses: actions/configure-pages@v5
