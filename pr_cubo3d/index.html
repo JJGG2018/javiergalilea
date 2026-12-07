@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Cubo Soma 3D · Puzle de Piezas Macizas (WASM) — Javier Galilea</title>
   <meta name="description" content="Juego 3D en Rust WebAssembly y WebGL2: genera un cubo configurable de 2×2×2 hasta 5×5×5 (y Cubo Soma clásico), se desmonta en piezas macizas de colores que nunca se atraviesan y el reto es volver a montarlo.">
   <link rel="canonical" href="https://javiergalilea.es/pr_cubo3d/">
@@ -20,7 +20,7 @@
   <!-- Barra Superior -->
   <header class="lab-topbar">
     <div class="topbar-left">
-      <a href="../" class="back-btn" title="Volver a javiergalilea.es">
+      <a href="../" class="back-btn" title="Volver a javiergalilea.es" aria-label="Volver a javiergalilea.es">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <line x1="19" y1="12" x2="5" y2="12"></line>
           <polyline points="12 19 5 12 12 5"></polyline>
@@ -35,20 +35,22 @@
 
     <!-- Configuración del cubo -->
     <div class="puzzle-config-bar">
-      <select id="sizeModeSelect" class="cfg-select" title="Modo y tamaño del cubo">
+      <select id="sizeModeSelect" class="cfg-select" title="Modo y tamaño del cubo" aria-label="Modo y tamaño del cubo">
         <option value="soma" selected>🧩 Cubo Soma Clásico (3×3×3)</option>
         <option value="2">🟦 Cubo 2×2×2 (Intro)</option>
         <option value="3">🟩 Cubo 3×3×3 (Procedural)</option>
         <option value="4">🟧 Cubo 4×4×4 (Avanzado)</option>
         <option value="5">🟥 Cubo 5×5×5 (Experto)</option>
       </select>
-      <select id="complexitySelect" class="cfg-select" title="Complejidad y tamaño de las piezas" disabled>
+      <select id="complexitySelect" class="cfg-select" title="Complejidad y tamaño de las piezas" aria-label="Complejidad de piezas" disabled>
         <option value="0">Piezas sencillas</option>
         <option value="1" selected>Piezas equilibradas</option>
         <option value="2">Piezas complejas 3D</option>
       </select>
       <button type="button" id="newPuzzleBtn" class="btn-gold" title="Generar y desmontar un nuevo cubo">
-        🎲 Nuevo Cubo
+        <span aria-hidden="true">🎲</span>
+        <span class="btn-label-full">Nuevo Cubo</span>
+        <span class="btn-label-short">Nuevo</span>
       </button>
     </div>
 
@@ -56,18 +58,18 @@
     <div class="topbar-right">
       <div class="telemetry-pills">
         <span class="stat-pill" title="Piezas encajadas">
-          <strong id="placedStat">0/7</strong> pzs
+          <strong id="placedStat">0/7</strong><span class="stat-unit"> pzs</span>
         </span>
-        <span class="stat-pill" title="Movimientos realizados">
-          <strong id="movesStat">0</strong> mov
+        <span class="stat-pill stat-moves" title="Movimientos realizados">
+          <strong id="movesStat">0</strong><span class="stat-unit"> mov</span>
         </span>
-        <span class="stat-pill" title="Tiempo transcurrido">
+        <span class="stat-pill stat-timer" title="Tiempo transcurrido">
           <strong id="timerStat">00:00</strong>
         </span>
       </div>
 
       <button type="button" id="muteBtn" class="icon-btn" title="Activar/Silenciar sonidos de madera" aria-label="Sonido">🔊</button>
-      <button type="button" id="installAppBtn" class="install-app-btn" title="Instalar Cubo Soma 3D para jugar sin conexión (PWA)">
+      <button type="button" id="installAppBtn" class="install-app-btn" title="Instalar Cubo Soma 3D para jugar sin conexión (PWA)" aria-label="Instalar aplicación">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
           <polyline points="7 10 12 15 17 10"></polyline>
@@ -86,55 +88,70 @@
     </div>
   </header>
 
-  <!-- ESCENARIO PRINCIPAL: VISOR 3D + BANDEJA LATERAL -->
-  <main class="game-layout">
+  <!-- ESCENARIO PRINCIPAL: VISOR 3D + DOCK + BANDEJA -->
+  <main class="game-layout" id="gameLayout">
     <!-- VISOR 3D WEBGL2 -->
     <section class="stage-wrap">
       <canvas id="cuboCanvas" aria-label="Escena 3D interactiva del Cubo Soma"></canvas>
 
       <!-- Aviso flotante superior -->
       <div id="statusToast" class="status-toast">
-        🧩 Elige una pieza de la bandeja lateral · Arrastra el fondo para girar la cámara
+        🧩 Elige una pieza de la bandeja · Arrastra para girar la cámara
       </div>
 
       <!-- Barra flotante de utilidades de cámara y pista -->
       <div class="stage-top-tools">
-        <button type="button" id="hintBtn" class="stage-pill-btn" title="Mostrar silueta de la siguiente pieza sin bloquear el cubo (H)">
-          💡 Pista
+        <button type="button" id="hintBtn" class="stage-pill-btn" title="Mostrar silueta de la siguiente pieza sin bloquear el cubo (H)" aria-label="Pista">
+          <span aria-hidden="true">💡</span><span class="tool-label"> Pista</span>
         </button>
-        <button type="button" id="replayExplodeBtn" class="stage-pill-btn" title="Ver de nuevo cómo se desmonta el cubo">
-          💥 Desmontar
+        <button type="button" id="replayExplodeBtn" class="stage-pill-btn" title="Ver de nuevo cómo se desmonta el cubo" aria-label="Desmontar">
+          <span aria-hidden="true">💥</span><span class="tool-label"> Desmontar</span>
         </button>
-        <button type="button" id="resetCameraBtn" class="stage-pill-btn" title="Centrar vista de cámara">
-          🎯 Vista
+        <button type="button" id="resetCameraBtn" class="stage-pill-btn" title="Centrar vista de cámara" aria-label="Centrar vista">
+          <span aria-hidden="true">🎯</span><span class="tool-label"> Vista</span>
         </button>
-        <button type="button" id="helpBtn" class="stage-pill-btn" title="Ver controles de teclado y ratón">
-          ⌨️ Ayuda
+        <button type="button" id="helpBtn" class="stage-pill-btn" title="Ver controles de teclado, ratón y móvil" aria-label="Ayuda">
+          <span aria-hidden="true">❓</span><span class="tool-label"> Ayuda</span>
         </button>
       </div>
 
       <!-- Control de corte por capas (útil en 4x4x4 y 5x5x5) -->
       <div class="slice-bar" id="sliceBar" title="Oculta capas superiores para ver el interior del cubo">
         <span>Capas: <strong id="sliceValLabel">Todas</strong></span>
-        <input type="range" id="sliceSlider" min="1" max="3" step="1" value="3">
+        <input type="range" id="sliceSlider" min="1" max="3" step="1" value="3" aria-label="Capas visibles">
+      </div>
+    </section>
+
+    <!-- DOCK DE CONTROLES 3D PARA LA PIEZA EN MANO -->
+    <div class="control-dock idle" id="controlDock">
+      <div class="dock-mobile-bar">
+        <div class="dock-piece-info">
+          <span class="dock-color-dot" id="dockColorDot"></span>
+          <strong id="dockPieceLabel">Pieza activa</strong>
+          <span id="dockPieceStatus" class="dock-piece-status"></span>
+        </div>
+        <button type="button" id="returnTrayMobileBtn" class="ctrl-btn dock-back-tray" title="Devolver a la bandeja">↩ Bandeja</button>
       </div>
 
-      <!-- DOCK INFERIOR DE CONTROLES 3D PARA LA PIEZA EN MANO -->
-      <div class="control-dock" id="controlDock">
-        <div class="dock-section">
+      <div class="dock-controls-body">
+        <div class="dock-section dock-section-move">
           <span class="dock-label">Deslizar (relativo a cámara)</span>
           <div class="move-pad">
-            <button type="button" class="ctrl-btn" data-move="left" title="Izquierda (← / A)">←</button>
-            <button type="button" class="ctrl-btn" data-move="forward" title="Adelante (↑ / W)">↑</button>
-            <button type="button" class="ctrl-btn" data-move="back" title="Atrás (↓ / S)">↓</button>
-            <button type="button" class="ctrl-btn" data-move="right" title="Derecha (→ / D)">→</button>
-            <button type="button" class="ctrl-btn accent-cyan" data-move="up" title="Subir 1 capa (E)">⬆</button>
-            <button type="button" class="ctrl-btn accent-cyan" data-move="down" title="Bajar 1 capa (C)">⬇</button>
-            <button type="button" class="ctrl-btn accent-gold" data-move="drop" title="Dejar caer hasta tope macizo (F)">⏬ Tope</button>
+            <div class="dpad-group">
+              <button type="button" class="ctrl-btn dpad-up" data-move="forward" title="Adelante (↑ / W)" aria-label="Adelante">↑</button>
+              <button type="button" class="ctrl-btn dpad-left" data-move="left" title="Izquierda (← / A)" aria-label="Izquierda">←</button>
+              <button type="button" class="ctrl-btn dpad-down" data-move="back" title="Atrás (↓ / S)" aria-label="Atrás">↓</button>
+              <button type="button" class="ctrl-btn dpad-right" data-move="right" title="Derecha (→ / D)" aria-label="Derecha">→</button>
+            </div>
+            <div class="vert-group">
+              <button type="button" class="ctrl-btn accent-cyan vert-up" data-move="up" title="Subir 1 capa (E)" aria-label="Subir capa">⬆</button>
+              <button type="button" class="ctrl-btn accent-cyan vert-down" data-move="down" title="Bajar 1 capa (C)" aria-label="Bajar capa">⬇</button>
+              <button type="button" class="ctrl-btn accent-gold vert-drop" data-move="drop" title="Dejar caer hasta tope macizo (F)">⏬ Tope</button>
+            </div>
           </div>
         </div>
 
-        <div class="dock-section">
+        <div class="dock-section dock-section-rot">
           <span class="dock-label">Rotar 90° (sólido)</span>
           <div class="rot-pad">
             <button type="button" class="ctrl-btn" data-rot="x" title="Rotar 90° eje X (Q)">↻ X</button>
@@ -147,13 +164,13 @@
           <span class="dock-label">Pieza activa</span>
           <div class="act-pad">
             <button type="button" id="lockPieceBtn" class="ctrl-btn btn-lock" title="Encajar dentro del cubo (Espacio)">✓ Encajar</button>
-            <button type="button" id="returnTrayBtn" class="ctrl-btn" title="Devolver a la bandeja (Esc)">↩ Bandeja</button>
+            <button type="button" id="returnTrayBtn" class="ctrl-btn btn-return-desktop" title="Devolver a la bandeja (Esc)">↩ Bandeja</button>
           </div>
         </div>
       </div>
-    </section>
+    </div>
 
-    <!-- BANDEJA LATERAL DE PIEZAS -->
+    <!-- BANDEJA LATERAL / INFERIOR DE PIEZAS -->
     <aside class="tray-panel">
       <div class="tray-header">
         <div>

@@ -27,17 +27,29 @@
 
 html, body {
   height: 100%;
+  height: 100dvh;
+  width: 100%;
+  max-width: 100vw;
   overflow: hidden;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
 
 body {
   display: flex;
   flex-direction: column;
+}
+
+button, select {
+  touch-action: manipulation;
+}
+
+.btn-label-short {
+  display: none;
 }
 
 /* ============================================================================
@@ -219,16 +231,22 @@ body {
 }
 
 /* ============================================================================
-   MAIN GAME LAYOUT (3D STAGE + SIDE TRAY)
+   MAIN GAME LAYOUT (3D STAGE + DOCK + SIDE TRAY)
    ============================================================================ */
 .game-layout {
   flex: 1;
   min-height: 0;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
   display: grid;
-  grid-template-columns: 1fr 310px;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .stage-wrap {
+  grid-column: 1;
+  grid-row: 1;
   position: relative;
   min-width: 0;
   min-height: 0;
@@ -338,17 +356,14 @@ body {
   cursor: pointer;
 }
 
-/* Control Dock (Bottom HUD) */
+/* Control Dock (Bottom HUD on Desktop, Dedicated Gamepad on Mobile) */
 .control-dock {
-  position: absolute;
-  bottom: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: flex-end;
-  gap: 0.85rem;
-  flex-wrap: wrap;
-  justify-content: center;
+  grid-column: 1;
+  grid-row: 1;
+  align-self: end;
+  justify-self: center;
+  margin-bottom: 14px;
+  z-index: 20;
   max-width: calc(100% - 20px);
   padding: 0.6rem 0.85rem;
   border-radius: 15px;
@@ -368,6 +383,49 @@ body {
   border-color: var(--border-gold);
 }
 
+.dock-mobile-bar {
+  display: none;
+}
+
+.dock-piece-info {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  min-width: 0;
+  font-size: 0.78rem;
+}
+
+.dock-color-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: var(--gold);
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+.dock-piece-status {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dock-piece-status.is-ready {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.dock-controls-body {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
 .dock-section {
   display: flex;
   flex-direction: column;
@@ -383,6 +441,8 @@ body {
 }
 
 .move-pad,
+.dpad-group,
+.vert-group,
 .rot-pad,
 .act-pad {
   display: flex;
@@ -391,6 +451,9 @@ body {
 }
 
 .ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 36px;
   height: 34px;
   padding: 0 0.55rem;
@@ -439,9 +502,13 @@ body {
    SIDE PIECE TRAY
    ============================================================================ */
 .tray-panel {
+  grid-column: 2;
+  grid-row: 1;
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
+  overflow: hidden;
   background: var(--bg-panel);
   border-left: 1px solid var(--border);
   padding: 0.85rem;
@@ -568,6 +635,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.3rem;
+  white-space: nowrap;
   font-family: var(--font-mono);
   font-size: 0.67rem;
   color: var(--text-soft);
@@ -629,6 +698,8 @@ body {
   z-index: 1;
   width: 100%;
   max-width: 470px;
+  max-height: 88dvh;
+  overflow-y: auto;
   background: #0f172a;
   border: 1px solid var(--border-gold);
   border-radius: var(--radius-lg);
@@ -808,72 +879,639 @@ body {
 }
 
 /* ============================================================================
-   RESPONSIVE (MOBILE / TABLET)
+   RESPONSIVE (MOBILE / TABLET PORTRAIT)
    ============================================================================ */
 @media (max-width: 960px) {
   .game-layout {
-    grid-template-columns: 1fr;
-    grid-template-rows: 1fr 165px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
   }
+
+  .stage-wrap {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  /* En móvil, el panel inferior alterna limpiamente entre Bandeja (idle) y Gamepad 3D (holding)
+     para dejar el visor 3D 100% despejado y evitar solapes */
   .tray-panel {
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
     border-left: none;
     border-top: 1px solid var(--border);
-    padding: 0.5rem 0.7rem;
+    padding: 0.45rem 0.65rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
   }
+
+  .game-layout.holding-piece .tray-panel {
+    display: none;
+  }
+
   .tray-header {
-    margin-bottom: 0.35rem;
+    align-items: center;
+    margin-bottom: 0.3rem;
   }
+
+  .tray-header h2 {
+    font-size: 0.84rem;
+  }
+
+  .tray-sub {
+    font-size: 0.68rem;
+  }
+
   .progress-track {
-    margin-bottom: 0.45rem;
+    height: 4px;
+    margin-bottom: 0.4rem;
   }
+
   .tray-grid {
     display: flex;
+    flex-wrap: nowrap;
     overflow-x: auto;
     overflow-y: hidden;
-    gap: 0.5rem;
-    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+    gap: 0.45rem;
+    padding: 2px 2px 4px;
+    min-width: 0;
+    width: 100%;
   }
+
   .tray-card {
-    flex: 0 0 104px;
+    flex: 0 0 88px;
+    padding: 0.35rem 0.35rem 0.3rem;
+    touch-action: pan-x;
   }
+
   .tray-card canvas {
-    width: 82px;
-    height: 58px;
+    width: 72px;
+    height: 52px;
   }
+
+  .tray-card-meta {
+    font-size: 0.64rem;
+    white-space: nowrap;
+    gap: 0.2rem;
+    margin-top: 0.18rem;
+  }
+
+  .badge-full {
+    display: none;
+  }
+
   .tray-footer {
     display: none;
   }
+
+  /* Gamepad 3D inferior dedicado (sin tapar el cubo) */
   .control-dock {
-    bottom: 8px;
-    padding: 0.45rem 0.6rem;
+    grid-column: 1;
+    grid-row: 2;
+    align-self: stretch;
+    justify-self: stretch;
+    margin-bottom: 0;
+    max-width: none;
+    width: 100%;
+    min-width: 0;
+    border-radius: 0;
+    border: none;
+    border-top: 1px solid var(--border-gold);
+    background: rgba(12, 18, 32, 0.96);
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
+    padding: 0.45rem 0.6rem calc(0.55rem + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+  }
+
+  .control-dock.idle {
+    display: none;
+  }
+
+  .dock-mobile-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 0.5rem;
   }
-  .ctrl-btn {
-    min-width: 32px;
-    height: 32px;
-    font-size: 0.76rem;
+
+  .dock-back-tray {
+    height: 30px;
+    min-width: auto;
+    padding: 0 0.6rem;
+    font-size: 0.74rem;
+    flex-shrink: 0;
   }
+
   .dock-label {
     display: none;
   }
+
+  .btn-return-desktop {
+    display: none;
+  }
+
+  .dock-controls-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.72fr) minmax(0, 1.28fr);
+    grid-template-rows: auto auto;
+    gap: 0.36rem 0.45rem;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .dock-section {
+    min-width: 0;
+    gap: 0;
+  }
+
+  .dock-section-move {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .dock-section-rot {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .dock-actions {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .move-pad {
+    display: grid;
+    grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
+    gap: 0.38rem;
+    width: 100%;
+  }
+
+  .dpad-group {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, 42px);
+    gap: 0.28rem;
+  }
+
+  .dpad-up    { grid-column: 2; grid-row: 1; }
+  .dpad-left  { grid-column: 1; grid-row: 2; }
+  .dpad-down  { grid-column: 2; grid-row: 2; }
+  .dpad-right { grid-column: 3; grid-row: 2; }
+
+  .vert-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, 42px);
+    gap: 0.28rem;
+  }
+
+  .vert-up   { grid-column: 1; grid-row: 1; }
+  .vert-down { grid-column: 2; grid-row: 1; }
+  .vert-drop { grid-column: 1 / span 2; grid-row: 2; }
+
+  .rot-pad {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.28rem;
+    width: 100%;
+  }
+
+  .act-pad {
+    display: flex;
+    width: 100%;
+  }
+
+  .ctrl-btn {
+    min-width: 0;
+    width: 100%;
+    height: 42px;
+    padding: 0 0.25rem;
+    font-size: 0.82rem;
+    border-radius: 9px;
+  }
+
+  .dock-back-tray {
+    width: auto;
+    height: 30px;
+    padding: 0 0.62rem;
+    font-size: 0.74rem;
+  }
+
+  .vert-drop {
+    font-size: 0.75rem;
+  }
+
+  #lockPieceBtn {
+    width: 100%;
+    height: 42px;
+    font-size: 0.84rem;
+  }
 }
 
+/* ============================================================================
+   RESPONSIVE (SMALL MOBILE)
+   ============================================================================ */
 @media (max-width: 640px) {
   .lab-topbar {
-    padding: 0.45rem 0.65rem;
-    gap: 0.45rem;
+    padding: calc(0.38rem + env(safe-area-inset-top, 0px)) 0.55rem 0.42rem;
+    gap: 0.36rem;
   }
+
+  .topbar-left {
+    gap: 0.45rem;
+    min-width: 0;
+  }
+
+  .back-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .back-btn span {
+    display: none;
+  }
+
+  .lab-badge {
+    display: none;
+  }
+
+  .lab-title-group h1 {
+    font-size: 0.92rem;
+    white-space: nowrap;
+  }
+
+  .topbar-right {
+    margin-left: auto;
+    gap: 0.28rem;
+  }
+
+  .telemetry-pills {
+    display: flex;
+    gap: 0.24rem;
+  }
+
+  .stat-moves,
+  .stat-unit {
+    display: none;
+  }
+
+  .stat-pill {
+    padding: 0.22rem 0.42rem;
+    font-size: 0.7rem;
+  }
+
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+    font-size: 0.84rem;
+  }
+
+  .install-app-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .install-app-btn span {
+    display: none;
+  }
+
   .puzzle-config-bar {
     order: 3;
     width: 100%;
-    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 0.35rem;
   }
+
   .cfg-select {
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 0;
     font-size: 0.74rem;
-    padding: 0.34rem 0.45rem;
+    padding: 0.34rem 0.42rem;
+    text-overflow: ellipsis;
   }
-  .telemetry-pills {
+
+  .cfg-select:disabled {
     display: none;
+  }
+
+  .btn-label-full {
+    display: none;
+  }
+
+  .btn-label-short {
+    display: inline;
+  }
+
+  #newPuzzleBtn {
+    flex-shrink: 0;
+    padding: 0.36rem 0.65rem;
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+
+  /* Controles flotantes del visor compactos */
+  .status-toast {
+    top: 6px;
+    padding: 0.28rem 0.68rem;
+    font-size: 0.71rem;
+    max-width: calc(100% - 16px);
+  }
+
+  .stage-top-tools {
+    top: 38px;
+    left: 8px;
+    gap: 0.3rem;
+  }
+
+  .stage-top-tools .tool-label {
+    display: none;
+  }
+
+  .stage-top-tools .stage-pill-btn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.94rem;
+    border-radius: 10px;
+    text-align: center;
+  }
+
+  .slice-bar {
+    top: 38px;
+    right: 8px;
+    padding: 0.3rem 0.48rem;
+    font-size: 0.66rem;
+  }
+
+  .slice-bar input {
+    width: 68px;
+  }
+
+  .app-modal-card {
+    padding: 1rem 1.05rem;
+  }
+}
+
+/* ============================================================================
+   RESPONSIVE (MOBILE LANDSCAPE)
+   ============================================================================ */
+@media (max-height: 500px) and (min-width: 500px) {
+  .lab-topbar {
+    flex-wrap: nowrap;
+    padding: 0.3rem 0.6rem;
+    gap: 0.4rem;
+  }
+
+  .back-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .back-btn span,
+  .lab-badge,
+  .stat-moves,
+  .stat-unit,
+  .install-app-btn span,
+  .btn-label-full {
+    display: none;
+  }
+
+  .btn-label-short {
+    display: inline;
+  }
+
+  .lab-title-group h1 {
+    font-size: 0.84rem;
+    white-space: nowrap;
+  }
+
+  .puzzle-config-bar {
+    order: 0;
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: 0.3rem;
+  }
+
+  .cfg-select {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 0.72rem;
+    padding: 0.26rem 0.4rem;
+  }
+
+  .cfg-select:disabled {
+    display: none;
+  }
+
+  #newPuzzleBtn {
+    flex-shrink: 0;
+    padding: 0.28rem 0.55rem;
+    font-size: 0.74rem;
+  }
+
+  .icon-btn,
+  .install-app-btn {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .game-layout {
+    grid-template-columns: minmax(0, 1fr) 252px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .stage-wrap {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .stage-top-tools {
+    top: 38px;
+    left: 8px;
+    gap: 0.26rem;
+  }
+
+  .stage-top-tools .tool-label {
+    display: none;
+  }
+
+  .stage-top-tools .stage-pill-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.88rem;
+  }
+
+  .slice-bar {
+    top: 38px;
+    right: 8px;
+    padding: 0.26rem 0.45rem;
+    font-size: 0.64rem;
+  }
+
+  .slice-bar input {
+    width: 64px;
+  }
+
+  .tray-panel {
+    grid-column: 2;
+    grid-row: 1;
+    border-top: none;
+    border-left: 1px solid var(--border);
+    padding: 0.45rem calc(0.45rem + env(safe-area-inset-right, 0px)) 0.45rem 0.45rem;
+  }
+
+  .game-layout.holding-piece .tray-panel {
+    display: none;
+  }
+
+  .tray-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow-y: auto;
+    overflow-x: hidden;
+    gap: 0.4rem;
+    padding-bottom: 4px;
+  }
+
+  .tray-card {
+    flex: none;
+    padding: 0.3rem;
+    touch-action: pan-y;
+  }
+
+  .tray-card canvas {
+    width: 70px;
+    height: 48px;
+  }
+
+  .tray-footer {
+    display: none;
+  }
+
+  .control-dock {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: stretch;
+    justify-self: stretch;
+    margin-bottom: 0;
+    max-width: none;
+    width: 100%;
+    border-radius: 0;
+    border: none;
+    border-left: 1px solid var(--border-gold);
+    background: rgba(12, 18, 32, 0.96);
+    padding: 0.45rem calc(0.5rem + env(safe-area-inset-right, 0px)) 0.45rem 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    overflow-y: auto;
+  }
+
+  .control-dock.idle {
+    display: none;
+  }
+
+  .dock-mobile-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+
+  .dock-label,
+  .btn-return-desktop {
+    display: none;
+  }
+
+  .dock-controls-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    flex: 1;
+    justify-content: center;
+  }
+
+  .move-pad {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 0.35rem;
+    width: 100%;
+  }
+
+  .dpad-group {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, 36px);
+    gap: 0.24rem;
+  }
+
+  .dpad-up    { grid-column: 2; grid-row: 1; }
+  .dpad-left  { grid-column: 1; grid-row: 2; }
+  .dpad-down  { grid-column: 2; grid-row: 2; }
+  .dpad-right { grid-column: 3; grid-row: 2; }
+
+  .vert-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, 36px);
+    gap: 0.24rem;
+  }
+
+  .vert-up   { grid-column: 1; grid-row: 1; }
+  .vert-down { grid-column: 2; grid-row: 1; }
+  .vert-drop { grid-column: 1 / span 2; grid-row: 2; font-size: 0.72rem; }
+
+  .rot-pad {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.26rem;
+    width: 100%;
+  }
+
+  .act-pad {
+    display: flex;
+    width: 100%;
+  }
+
+  .ctrl-btn {
+    min-width: 0;
+    width: 100%;
+    height: 36px;
+    padding: 0 0.2rem;
+    font-size: 0.78rem;
+  }
+
+  .dock-back-tray {
+    width: auto;
+    height: 28px;
+    padding: 0 0.5rem;
+    font-size: 0.72rem;
+  }
+
+  #lockPieceBtn {
+    height: 38px;
   }
 }

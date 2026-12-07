@@ -177,6 +177,10 @@
     }
   }
 
+  let renderedTrayKey = '';
+  let trayCards = [];
+  let lastHintedIdx = -1;
+
   // --- ACTUALIZACIÓN DE LA INTERFAZ ---
   function syncUI() {
     snapshot = readSnapshot();
@@ -190,12 +194,28 @@
     const pct = snapshot.totalVoxels > 0 ? Math.round((snapshot.filledVoxels / snapshot.totalVoxels) * 100) : 0;
     document.getElementById('voxelProgressBar').style.width = `${pct}%`;
 
-    // Estado del dock de controles
+    // Estado del dock de controles y layout móvil
+    const layout = document.getElementById('gameLayout');
     const dock = document.getElementById('controlDock');
     const lockBtn = document.getElementById('lockPieceBtn');
     const holding = snapshot.holdingIdx >= 0 ? snapshot.pieces[snapshot.holdingIdx] : null;
+    if (layout) layout.classList.toggle('holding-piece', !!holding);
     dock.classList.toggle('idle', !holding);
     dock.classList.toggle('active-hold', !!holding);
+
+    // Info de pieza activa para la barra compacta del gamepad móvil
+    const dotEl = document.getElementById('dockColorDot');
+    const lblEl = document.getElementById('dockPieceLabel');
+    const stEl = document.getElementById('dockPieceStatus');
+    if (holding) {
+      const hex = window.CuboPaletteHex[holding.colorId % window.CuboPaletteHex.length];
+      if (dotEl) dotEl.style.background = hex;
+      if (lblEl) lblEl.textContent = `Pieza #${holding.index + 1}`;
+      if (stEl) {
+        stEl.textContent = holding.insideTarget ? '✓ Lista para encajar' : `${holding.count} cubos`;
+        stEl.classList.toggle('is-ready', holding.insideTarget);
+      }
+    }
 
     if (holding && holding.insideTarget) {
       lockBtn.classList.add('ready-pulse');
@@ -205,48 +225,81 @@
       lockBtn.textContent = '✓ Encajar';
     }
 
-    // Reconstruir tarjetas de la bandeja lateral
+    // Construir tarjetas de la bandeja solo al iniciar un nuevo puzle (preserva scroll en móvil)
     const grid = document.getElementById('trayGrid');
-    grid.innerHTML = '';
+    const trayKey = `${snapshot.seed}|${snapshot.mode}|${snapshot.sizeN}|${snapshot.complexity}|${snapshot.pieceCount}`;
+    if (trayKey !== renderedTrayKey) {
+      renderedTrayKey = trayKey;
+      trayCards = [];
+      grid.innerHTML = '';
 
-    snapshot.pieces.forEach((p) => {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'tray-card';
-      if (p.state === 1) card.classList.add('holding');
-      if (p.state === 2) card.classList.add('placed');
-      if (snapshot.hintPieceIdx === p.index) card.classList.add('hinted');
+      snapshot.pieces.forEach((p) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'tray-card';
 
-      const cvs = document.createElement('canvas');
-      card.appendChild(cvs);
+        const cvs = document.createElement('canvas');
+        card.appendChild(cvs);
 
-      const meta = document.createElement('div');
-      meta.className = 'tray-card-meta';
-      const stHtml = p.state === 2
-        ? '<span class="tray-badge-ok">✓ Puesta</span>'
-        : p.state === 1
-          ? '<span class="tray-badge-hold">✋ En mano</span>'
-          : `<span>#${p.index + 1}</span>`;
-      meta.innerHTML = `${stHtml}<span>${p.count} cubos</span>`;
-      card.appendChild(meta);
+        const meta = document.createElement('div');
+        meta.className = 'tray-card-meta';
+        const stateSpan = document.createElement('span');
+        const countSpan = document.createElement('span');
+        countSpan.textContent = `${p.count} cubos`;
+        meta.appendChild(stateSpan);
+        meta.appendChild(countSpan);
+        card.appendChild(meta);
 
-      card.addEventListener('click', () => {
-        if (renderer.explosionActive) return;
-        if (p.state === 1) {
-          wasm.return_to_tray(p.index);
-          window.CuboAudio.slide();
-          showToast(`Pieza #${p.index + 1} devuelta a la bandeja.`);
-        } else {
-          wasm.spawn_from_tray(p.index);
-          window.CuboAudio.pick();
-          showToast(`Pieza #${p.index + 1} seleccionada · Rótala o deslízala dentro del marco.`);
-        }
-        syncUI();
+        card.addEventListener('click', () => {
+          if (renderer.explosionActive || !snapshot) return;
+          const cur = snapshot.pieces[p.index];
+          if (!cur) return;
+          if (cur.state === 1) {
+            wasm.return_to_tray(p.index);
+            window.CuboAudio.slide();
+            showToast(`Pieza #${p.index + 1} devuelta a la bandeja.`);
+          } else {
+            wasm.spawn_from_tray(p.index);
+            window.CuboAudio.pick();
+            showToast(`Pieza #${p.index + 1} seleccionada · Rótala o deslízala dentro del marco.`);
+          }
+          syncUI();
+        });
+
+        grid.appendChild(card);
+        drawTrayPiecePreview(cvs, p);
+        trayCards.push({ card, stateSpan });
       });
+    }
 
-      grid.appendChild(card);
-      drawTrayPiecePreview(cvs, p);
+    // Actualizar estados visuales de las tarjetas existentes sin destruir el DOM ni perder el scroll
+    snapshot.pieces.forEach((p, i) => {
+      const entry = trayCards[i];
+      if (!entry) return;
+      const { card, stateSpan } = entry;
+      card.classList.toggle('holding', p.state === 1);
+      card.classList.toggle('placed', p.state === 2);
+      card.classList.toggle('hinted', snapshot.hintPieceIdx === p.index);
+
+      if (p.state === 2) {
+        stateSpan.className = 'tray-badge-ok';
+        stateSpan.innerHTML = '✓<span class="badge-full"> Puesta</span>';
+      } else if (p.state === 1) {
+        stateSpan.className = 'tray-badge-hold';
+        stateSpan.innerHTML = '✋<span class="badge-full"> En mano</span>';
+      } else {
+        stateSpan.className = '';
+        stateSpan.textContent = `#${p.index + 1}`;
+      }
     });
+
+    if (snapshot.hintPieceIdx >= 0 && snapshot.hintPieceIdx !== lastHintedIdx) {
+      const hintedEntry = trayCards[snapshot.hintPieceIdx];
+      if (hintedEntry && hintedEntry.card.scrollIntoView) {
+        hintedEntry.card.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+      }
+    }
+    lastHintedIdx = snapshot.hintPieceIdx;
 
     // Comprobar victoria
     if (snapshot.solved && !victoryShown) {
@@ -417,70 +470,100 @@
   // --- CÁMARA ORBITAL Y SELECCIÓN 3D CON RATÓN / TÁCTIL ---
   function setupCanvasInput() {
     const canvas = document.getElementById('cuboCanvas');
-    let pointerDown = false;
+    const activePointers = new Map();
     let moved = false;
-    let lastX = 0, lastY = 0;
-    let pinchDist = 0;
+    let hadMultiTouch = false;
+    let prevPinchDist = 0;
+
+    function getPinchDistance() {
+      const pts = Array.from(activePointers.values());
+      if (pts.length < 2) return 0;
+      return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
 
     canvas.addEventListener('pointerdown', (e) => {
-      pointerDown = true;
-      moved = false;
-      lastX = e.clientX;
-      lastY = e.clientY;
-      canvas.setPointerCapture(e.pointerId);
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      activePointers.set(e.pointerId, {
+        x: e.clientX,
+        y: e.clientY,
+        startX: e.clientX,
+        startY: e.clientY
+      });
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+
+      if (activePointers.size === 1) {
+        moved = false;
+        hadMultiTouch = false;
+        prevPinchDist = 0;
+      } else if (activePointers.size === 2) {
+        hadMultiTouch = true;
+        moved = true;
+        prevPinchDist = getPinchDistance();
+      }
     });
 
     canvas.addEventListener('pointermove', (e) => {
-      if (!pointerDown) return;
-      const dx = e.clientX - lastX;
-      const dy = e.clientY - lastY;
-      if (Math.hypot(dx, dy) > 3) moved = true;
-      lastX = e.clientX;
-      lastY = e.clientY;
+      const p = activePointers.get(e.pointerId);
+      if (!p) return;
+
+      const prevX = p.x;
+      const prevY = p.y;
+      p.x = e.clientX;
+      p.y = e.clientY;
+
+      if (activePointers.size >= 2) {
+        const dist = getPinchDistance();
+        if (prevPinchDist > 0 && dist > 10) {
+          renderer.distance = Math.max(4.5, Math.min(22, renderer.distance * (prevPinchDist / dist)));
+        }
+        prevPinchDist = dist;
+        moved = true;
+        return;
+      }
+
+      const dx = p.x - prevX;
+      const dy = p.y - prevY;
+      const tapThreshold = e.pointerType === 'touch' ? 12 : 5;
+      if (Math.hypot(p.x - p.startX, p.y - p.startY) > tapThreshold) {
+        moved = true;
+      }
 
       renderer.yaw -= dx * 0.0085;
       renderer.pitch = Math.max(0.08, Math.min(1.45, renderer.pitch + dy * 0.0075));
     });
 
-    canvas.addEventListener('pointerup', (e) => {
-      if (!pointerDown) return;
-      pointerDown = false;
-      if (!moved && !renderer.explosionActive && snapshot) {
+    function onPointerEnd(e, isCancel) {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.delete(e.pointerId);
+
+      if (activePointers.size === 1) {
+        // Al levantar un dedo tras hacer pinch, reiniciar referencia sin saltos de cámara
+        prevPinchDist = 0;
+        return;
+      }
+
+      if (activePointers.size === 0 && !isCancel && !moved && !hadMultiTouch && !renderer.explosionActive && snapshot) {
         const hitIdx = renderer.pickPlacedPiece(e.clientX, e.clientY, snapshot);
         if (hitIdx >= 0) {
           wasm.spawn_from_tray(hitIdx);
           window.CuboAudio.pick();
-          showToast(`Pieza #${hitIdx + 1} levantada · Deslízala, róta o devuélvela a la bandeja.`);
+          showToast(`Pieza #${hitIdx + 1} levantada · Deslízala, rótala o devuélvela a la bandeja.`);
           syncUI();
         }
       }
-    });
+      if (activePointers.size === 0) {
+        prevPinchDist = 0;
+        hadMultiTouch = false;
+      }
+    }
+
+    canvas.addEventListener('pointerup', (e) => onPointerEnd(e, false));
+    canvas.addEventListener('pointercancel', (e) => onPointerEnd(e, true));
 
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
       renderer.distance = Math.max(4.5, Math.min(22, renderer.distance * (e.deltaY > 0 ? 1.08 : 0.92)));
     }, { passive: false });
-
-    // Pinch zoom en móvil
-    canvas.addEventListener('touchstart', (e) => {
-      if (e.touches.length === 2) {
-        pinchDist = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
-      }
-    }, { passive: true });
-
-    canvas.addEventListener('touchmove', (e) => {
-      if (e.touches.length === 2 && pinchDist > 0) {
-        const d = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
-        renderer.distance = Math.max(4.5, Math.min(22, renderer.distance * (pinchDist / d)));
-        pinchDist = d;
-      }
-    }, { passive: true });
   }
 
   // --- TECLADO Y EVENTOS DE INTERFAZ ---
@@ -510,6 +593,15 @@
     openModal('victoryModal');
   }
 
+  function returnActivePieceToTray() {
+    if (!wasm || !snapshot || snapshot.holdingIdx < 0) return;
+    const idx = snapshot.holdingIdx;
+    wasm.return_to_tray(idx);
+    window.CuboAudio.slide();
+    showToast(`Pieza #${idx + 1} devuelta a la bandeja.`);
+    syncUI();
+  }
+
   function setupUIEvents() {
     const sizeSel = document.getElementById('sizeModeSelect');
     const compSel = document.getElementById('complexitySelect');
@@ -530,12 +622,11 @@
     });
 
     document.getElementById('lockPieceBtn').addEventListener('click', handleLockAction);
-    document.getElementById('returnTrayBtn').addEventListener('click', () => {
-      if (!wasm || !snapshot || snapshot.holdingIdx < 0) return;
-      wasm.return_to_tray(snapshot.holdingIdx);
-      window.CuboAudio.slide();
-      syncUI();
-    });
+    document.getElementById('returnTrayBtn').addEventListener('click', returnActivePieceToTray);
+    const returnTrayMobileBtn = document.getElementById('returnTrayMobileBtn');
+    if (returnTrayMobileBtn) {
+      returnTrayMobileBtn.addEventListener('click', returnActivePieceToTray);
+    }
 
     document.getElementById('clearAllBtn').addEventListener('click', () => {
       if (!wasm) return;
@@ -611,26 +702,32 @@
     document.getElementById('victoryBackdrop').addEventListener('click', () => closeModal('victoryModal'));
     document.getElementById('victoryNextBtn').addEventListener('click', () => startNewPuzzle());
 
-    // Pantalla completa
+    // Pantalla completa (oculta automáticamente en navegadores que no la soportan, como Safari iOS)
     const fsBtn = document.getElementById('fullscreenBtn');
     const fsEnter = document.getElementById('fsEnterIcon');
     const fsExit = document.getElementById('fsExitIcon');
-    function syncFs() {
-      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
-      fsBtn.classList.toggle('active', isFs);
-      fsEnter.style.display = isFs ? 'none' : '';
-      fsExit.style.display = isFs ? '' : 'none';
-    }
-    fsBtn.addEventListener('click', () => {
-      const cur = document.fullscreenElement || document.webkitFullscreenElement;
-      if (cur) {
-        (document.exitFullscreen || document.webkitExitFullscreen).call(document).catch(() => {});
-      } else {
-        (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen).call(document.documentElement).catch(() => {});
+    const reqFs = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+    const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
+    if (!reqFs) {
+      fsBtn.style.display = 'none';
+    } else {
+      function syncFs() {
+        const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+        fsBtn.classList.toggle('active', isFs);
+        fsEnter.style.display = isFs ? 'none' : '';
+        fsExit.style.display = isFs ? '' : 'none';
       }
-    });
-    document.addEventListener('fullscreenchange', syncFs);
-    document.addEventListener('webkitfullscreenchange', syncFs);
+      fsBtn.addEventListener('click', () => {
+        const cur = document.fullscreenElement || document.webkitFullscreenElement;
+        if (cur && exitFs) {
+          Promise.resolve(exitFs.call(document)).catch(() => {});
+        } else if (!cur && reqFs) {
+          Promise.resolve(reqFs.call(document.documentElement)).catch(() => {});
+        }
+      });
+      document.addEventListener('fullscreenchange', syncFs);
+      document.addEventListener('webkitfullscreenchange', syncFs);
+    }
 
     // Atajos de teclado
     window.addEventListener('keydown', (e) => {

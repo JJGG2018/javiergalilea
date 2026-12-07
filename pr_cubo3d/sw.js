@@ -1,4 +1,4 @@
-const APP_VERSION = 'v1';
+const APP_VERSION = 'v2';
 const CACHE_NAME = `cubo-soma-3d-${APP_VERSION}`;
 const APP_SHELL = [
   './',

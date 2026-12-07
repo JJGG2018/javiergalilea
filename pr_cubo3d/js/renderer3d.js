@@ -424,6 +424,16 @@
       ];
     }
 
+    _getFovRad(aspect) {
+      const baseVRad = (42 * Math.PI) / 180;
+      if (aspect >= 1.0) return baseVRad;
+      // En pantallas verticales (móvil), amplía el FOV vertical para mantener encuadre horizontal cómodo
+      const baseTanHalf = Math.tan(baseVRad * 0.5);
+      const clampedAspect = Math.max(aspect, 0.52);
+      const adaptedTanHalf = baseTanHalf / clampedAspect;
+      return Math.min((70 * Math.PI) / 180, 2 * Math.atan(adaptedTanHalf));
+    }
+
     /**
      * Raycasting 3D contra todas las piezas PLACED para seleccionar haciendo clic
      */
@@ -445,7 +455,7 @@
       const yy = zz * xx - zx * xz;
       const yz = zx * xy - zy * xx;
 
-      const tanHalfFov = Math.tan((42 * Math.PI / 180) * 0.5);
+      const tanHalfFov = Math.tan(this._getFovRad(this.lastAspect) * 0.5);
       const rx = -zx + xx * (ndcX * this.lastAspect * tanHalfFov) + yx * (ndcY * tanHalfFov);
       const ry = -zy + xy * (ndcX * this.lastAspect * tanHalfFov) + yy * (ndcY * tanHalfFov);
       const rz = -zz + xz * (ndcX * this.lastAspect * tanHalfFov) + yz * (ndcY * tanHalfFov);
@@ -503,7 +513,7 @@
       this.lastAspect = aspect;
       const eye = this._getEyePos();
       this.lastEye = eye;
-      const proj = mat4Perspective(42 * Math.PI / 180, aspect, 0.1, 100.0);
+      const proj = mat4Perspective(this._getFovRad(aspect), aspect, 0.1, 100.0);
       const view = mat4LookAt(eye, this.target, [0, 1, 0]);
       this.lastViewProj = mat4Mul(proj, view);
 
