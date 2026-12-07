@@ -152,10 +152,12 @@ javiergalilea/
 │   ├── tablero.css       # Interfaz y estilos del tablero
 │   └── js/               # Módulos: tablero.js, net.js, audio.js, qrcode.js
 │
-└── pr_sextante/          # [Subproyecto 19: Sextante Marino & Navegación Astronómica (WASM)]
+└── pr_sextante/          # [Subproyecto 19: Sextante Marino & Navegación Astronómica (PWA + WASM)]
     ├── index.html        # Calculadora Marcq St. Hilaire, Carta de Trazado y Simulador Óptico
-    ├── sextante.css      # Diseño náutico obsidian/latón, tabla de reducción y controles
-    ├── sextante.js       # Carta náutica interactiva (zoom/pan), Running Fix y óptica α = 2β
+    ├── sextante.css      # Diseño náutico obsidian/latón, tabla de reducción, pantalla completa y PWA
+    ├── sextante.js       # Carta náutica interactiva, Running Fix, óptica α = 2β y caché offline
+    ├── manifest.json     # Manifiesto PWA instalable con iconos propios (180/192/512/maskable)
+    ├── sw.js             # Service Worker con caché 100% offline para uso en alta mar
     ├── engine.wasm       # Motor astronómico f64 no_std en Rust WASM (9.2 KB)
     └── engine/           # Crate de Rust autónomo: efemérides J2000, 15 estrellas y mínimos cuadrados
 ```

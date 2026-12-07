@@ -378,9 +378,52 @@
     });
   }
 
+  // --- PERSISTENCIA OFFLINE LOCAL (BITÁCORA EN LOCALSTORAGE) ---
+  const STORAGE_KEY = 'sextante_marino_state_v1';
+
+  function saveStateLocal() {
+    try {
+      const payload = {
+        seLat: state.seLat,
+        seLon: state.seLon,
+        cog: state.cog,
+        sog: state.sog,
+        observations: state.observations
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (_) {}
+  }
+
+  function loadStateLocal() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      const saved = JSON.parse(raw);
+      if (!saved || !Array.isArray(saved.observations) || saved.observations.length === 0) return false;
+      state.seLat = typeof saved.seLat === 'number' ? saved.seLat : 40.0;
+      state.seLon = typeof saved.seLon === 'number' ? saved.seLon : -10.0;
+      state.cog = typeof saved.cog === 'number' ? saved.cog : 0;
+      state.sog = typeof saved.sog === 'number' ? saved.sog : 0;
+      state.observations = saved.observations.map(o => makeObs({
+        bodyId: Number(o.bodyId) || 0,
+        limb: Number(o.limb) || 0,
+        date: o.date || '2026-06-21',
+        time: o.time || '12:00:00',
+        hsDeg: (Number(o.hsDegInt) || 0) + (Number(o.hsMin) || 0) / 60.0,
+        ie: Number(o.ie) || 0,
+        eye: Number(o.eye) || 3.0,
+        enabled: o.enabled !== false
+      }));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   // --- EJECUCIÓN DEL SOLUCIONADOR RUST WASM ---
   function solveAndRender(autoFit) {
     if (!wasm || !wasmMem) return;
+    saveStateLocal();
 
     const count = Math.min(state.observations.length, 16);
     const obsBuf = new Float64Array(wasmMem.buffer, wasm.get_obs_buf_ptr(), 16 * 10);
@@ -1998,18 +2041,199 @@
       dot.classList.add('ready');
       txt.textContent = `Rust WASM · ${(wasmByteLength / 1024).toFixed(1)} KB`;
 
-      // Cargar escenario por defecto
-      buildPreset('sun_running');
+      // Restaurar bitácora offline si existe; si no, cargar escenario por defecto
+      if (loadStateLocal()) {
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+        syncDrInputsFromState();
+        renderObsList();
+        solveAndRender(true);
+      } else {
+        buildPreset('sun_running');
+      }
     } catch (err) {
       console.error('Error cargando engine.wasm:', err);
       txt.textContent = 'Error WASM';
     }
   }
 
+  // --- PWA: INSTALACIÓN, SERVICE WORKER Y ESTADO OFFLINE ---
+  function setupPwa() {
+    const installBtn = document.getElementById('installAppBtn');
+    const installModal = document.getElementById('installModal');
+    const installModalBody = document.getElementById('installModalBody');
+    const cacheStatusEl = document.getElementById('pwaCacheStatus');
+    const offlinePill = document.getElementById('offlinePill');
+    const offlineDot = document.getElementById('offlineStatusDot');
+    const offlineText = document.getElementById('offlineStatusText');
+    const updateBanner = document.getElementById('updateBanner');
+    const reloadUpdateBtn = document.getElementById('reloadUpdateBtn');
+
+    let deferredPrompt = null;
+    let swReady = false;
+    let isRefreshing = false;
+
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
+
+    const isIos =
+      /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+
+    if (isStandalone && installBtn) {
+      installBtn.style.display = 'none';
+    }
+
+    function updateOfflineIndicator() {
+      if (!offlinePill || !offlineDot || !offlineText) return;
+      if (!navigator.onLine) {
+        offlinePill.classList.add('is-offline');
+        offlineDot.classList.remove('ready');
+        offlineText.textContent = 'Modo Offline';
+      } else if (swReady) {
+        offlinePill.classList.remove('is-offline');
+        offlineDot.classList.add('ready');
+        offlineText.textContent = 'Offline listo';
+      } else {
+        offlinePill.classList.remove('is-offline');
+        offlineDot.classList.remove('ready');
+        offlineText.textContent = 'Online';
+      }
+      if (cacheStatusEl) {
+        cacheStatusEl.textContent = swReady
+          ? '✅ Caché offline lista · 100% operativa sin cobertura'
+          : '⏳ Preparando caché local para uso sin conexión...';
+      }
+    }
+
+    window.addEventListener('online', updateOfflineIndicator);
+    window.addEventListener('offline', updateOfflineIndicator);
+
+    function showUpdateBanner(worker) {
+      if (!updateBanner || !reloadUpdateBtn) return;
+      updateBanner.classList.remove('hidden');
+      reloadUpdateBtn.onclick = () => {
+        worker.postMessage({ type: 'SKIP_WAITING' });
+      };
+    }
+
+    if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (isRefreshing) return;
+        isRefreshing = true;
+        window.location.reload();
+      });
+
+      navigator.serviceWorker
+        .register('./sw.js', { updateViaCache: 'none' })
+        .then((reg) => {
+          if (reg.active) {
+            swReady = true;
+            updateOfflineIndicator();
+          }
+          if (reg.waiting && navigator.serviceWorker.controller) {
+            showUpdateBanner(reg.waiting);
+          }
+          reg.addEventListener('updatefound', () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', () => {
+              if (nw.state === 'activated') {
+                swReady = true;
+                updateOfflineIndicator();
+              }
+              if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                showUpdateBanner(nw);
+              }
+            });
+          });
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+              reg.update().catch(() => {});
+            }
+          });
+        })
+        .catch(() => {});
+
+      navigator.serviceWorker.ready.then(() => {
+        swReady = true;
+        updateOfflineIndicator();
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (installBtn && !isStandalone) {
+        installBtn.style.display = 'inline-flex';
+      }
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      if (installBtn) installBtn.style.display = 'none';
+      closeInstallModal();
+    });
+
+    function openInstallModal() {
+      if (!installModal || !installModalBody) return;
+      if (isIos) {
+        installModalBody.innerHTML = `
+          <div class="pwa-step"><span class="pwa-step-num">1</span><div>Abre esta página en <strong>Safari</strong> y pulsa el botón <strong>Compartir</strong> (cuadrado con flecha hacia arriba) en la barra inferior.</div></div>
+          <div class="pwa-step"><span class="pwa-step-num">2</span><div>Desliza hacia abajo y elige <strong>«Añadir a pantalla de inicio»</strong>.</div></div>
+          <div class="pwa-step"><span class="pwa-step-num">3</span><div>Pulsa <strong>Añadir</strong>. Tendrás el icono <strong>Sextante</strong> listo para abrir sin cobertura en modo avión.</div></div>
+        `;
+      } else if (isSafari) {
+        installModalBody.innerHTML = `
+          <div class="pwa-step"><span class="pwa-step-num">1</span><div>En Safari (macOS), abre el menú <strong>Archivo → Añadir al Dock</strong> (o el icono de Compartir).</div></div>
+          <div class="pwa-step"><span class="pwa-step-num">2</span><div>Confirma <strong>Añadir</strong> para ejecutarla como aplicación independiente sin conexión.</div></div>
+        `;
+      } else {
+        installModalBody.innerHTML = `
+          <div class="pwa-step"><span class="pwa-step-num">1</span><div>En Chrome, Edge o Android, pulsa el icono de <strong>Instalar aplicación</strong> en la barra de direcciones (o abre el menú <strong>⋮</strong> → <strong>Instalar aplicación / Añadir a pantalla de inicio</strong>).</div></div>
+          <div class="pwa-step"><span class="pwa-step-num">2</span><div>Confirma <strong>Instalar</strong>. La app quedará guardada en tu dispositivo y funcionará sin conexión a Internet.</div></div>
+        `;
+      }
+      updateOfflineIndicator();
+      installModal.classList.remove('hidden');
+    }
+
+    function closeInstallModal() {
+      if (installModal) installModal.classList.add('hidden');
+    }
+
+    if (installBtn) {
+      installBtn.addEventListener('click', async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          const choice = await deferredPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            installBtn.style.display = 'none';
+          }
+          deferredPrompt = null;
+        } else {
+          openInstallModal();
+        }
+      });
+    }
+
+    const closeBtn = document.getElementById('closeInstallModalBtn');
+    const okBtn = document.getElementById('installModalOkBtn');
+    const backdrop = document.getElementById('installModalBackdrop');
+    if (closeBtn) closeBtn.addEventListener('click', closeInstallModal);
+    if (okBtn) okBtn.addEventListener('click', closeInstallModal);
+    if (backdrop) backdrop.addEventListener('click', closeInstallModal);
+
+    updateOfflineIndicator();
+  }
+
   // --- ARRANQUE ---
   setupChartInteraction();
   setupOpticsUI();
   setupGlobalEvents();
+  setupPwa();
   initWasm();
   requestAnimationFrame(opticsLoop);
 })();

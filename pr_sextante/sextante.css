@@ -162,6 +162,38 @@ html, body {
   background: rgba(240, 185, 91, 0.14);
 }
 
+.install-app-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.42rem 0.78rem;
+  border-radius: 9px;
+  border: 1px solid rgba(240, 185, 91, 0.5);
+  background: linear-gradient(135deg, rgba(240, 185, 91, 0.22), rgba(56, 189, 248, 0.14));
+  color: var(--gold-bright);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.install-app-btn:hover {
+  background: linear-gradient(135deg, var(--gold), #e09f3e);
+  color: #0b101b;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(240, 185, 91, 0.35);
+}
+
+.offline-pill.is-offline {
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.12);
+}
+
+.offline-pill.is-offline strong {
+  color: var(--gold-bright);
+}
+
 .telemetry-pills {
   display: flex;
   gap: 0.45rem;
@@ -1413,6 +1445,154 @@ html, body {
   font-size: 0.84rem;
   color: var(--text);
   line-height: 1.55;
+}
+
+/* ============================================================================
+   MODAL DE INSTALACIÓN PWA & BANNER DE ACTUALIZACIÓN
+   ============================================================================ */
+.pwa-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.pwa-modal.hidden {
+  display: none;
+}
+
+.pwa-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(3, 6, 12, 0.76);
+  backdrop-filter: blur(6px);
+}
+
+.pwa-modal-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 480px;
+  background: #0d1526;
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.35rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.pwa-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.pwa-modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pwa-modal-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  border: 1px solid var(--border-gold);
+}
+
+.pwa-modal-head h2 {
+  font-size: 1.08rem;
+  margin-top: 0.1rem;
+}
+
+.pwa-modal-lead {
+  font-size: 0.84rem;
+  color: var(--text-soft);
+  line-height: 1.55;
+  margin-bottom: 1rem;
+}
+
+.pwa-modal-lead strong {
+  color: var(--text);
+}
+
+.pwa-modal-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.pwa-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.62rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: rgba(7, 11, 20, 0.75);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+  color: var(--text-soft);
+  line-height: 1.45;
+}
+
+.pwa-step strong {
+  color: var(--text);
+}
+
+.pwa-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #0b101b;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.pwa-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.pwa-cache-status {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--green);
+}
+
+.update-banner {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 250;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.72rem 1rem;
+  border-radius: var(--radius-md);
+  background: rgba(13, 21, 38, 0.96);
+  border: 1px solid var(--border-gold);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  font-size: 0.82rem;
+}
+
+.update-banner.hidden {
+  display: none;
 }
 
 /* ============================================================================
