@@ -1590,6 +1590,101 @@
     requestAnimationFrame(draw);
   }
 
+  // --- 20. MINIATURA VIVA: CUBO SOMA 3D · PIEZAS MACIZAS (P20) ---
+  function initThumbCubo3d() {
+    const canvas = document.getElementById('thumbCubo3d');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    const pieces = [
+      { col: [16, 185, 129], dir: [-0.8, 0, -0.4], cells: [[0,0,0],[0,0,1],[0,1,0],[1,0,0]] },
+      { col: [59, 130, 246], dir: [0, 0, 1.0],    cells: [[0,0,2],[1,0,2],[1,1,2],[2,0,2]] },
+      { col: [245, 158, 11], dir: [0, 0.9, 0.7],  cells: [[0,1,2],[0,2,2],[1,2,2],[2,2,2]] },
+      { col: [168, 85, 247], dir: [0.9, 0, -0.3], cells: [[1,0,1],[2,0,0],[2,0,1],[2,1,0]] },
+      { col: [6, 182, 212],  dir: [-0.6, 0.8, 0], cells: [[0,1,1],[0,2,0],[0,2,1],[1,2,0]] },
+      { col: [239, 68, 68],  dir: [0.7, 0.9, 0.4],cells: [[1,1,0],[1,1,1],[2,1,1],[2,1,2],[1,2,1],[2,2,0],[2,2,1]] }
+    ];
+
+    function shade(rgb, f) {
+      return `rgb(${Math.min(255, Math.round(rgb[0]*f))},${Math.min(255, Math.round(rgb[1]*f))},${Math.min(255, Math.round(rgb[2]*f))})`;
+    }
+
+    function draw(now) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (canvas.width !== Math.floor(rect.width) && rect.width > 0) {
+        canvas.width = Math.floor(rect.width);
+        canvas.height = Math.floor(rect.height);
+      }
+      const w = canvas.width || 300;
+      const h = canvas.height || 180;
+
+      const bg = ctx.createRadialGradient(w * 0.5, h * 0.45, 10, w * 0.5, h * 0.5, w * 0.65);
+      bg.addColorStop(0, '#162238');
+      bg.addColorStop(1, '#080c16');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Ciclo suave: montado -> se desmonta en piezas macizas -> vuelve a encajar
+      const phase = (Math.sin(now * 0.0014 - 0.8) + 1) * 0.5;
+      const explode = Math.max(0, (phase - 0.25) / 0.75) * 1.15;
+
+      const s = Math.min(w, h) * 0.11;
+      const cx = w * 0.5;
+      const cy = h * 0.54;
+
+      function iso(x, y, z) {
+        return [cx + (x - z) * 0.866 * s, cy + ((x + z) * 0.5 - y) * s];
+      }
+
+      const voxels = [];
+      for (const p of pieces) {
+        for (const [x, y, z] of p.cells) {
+          const vx = x - 1.5 + p.dir[0] * explode;
+          const vy = y - 1.2 + p.dir[1] * explode;
+          const vz = z - 1.5 + p.dir[2] * explode;
+          voxels.push({ x: vx, y: vy, z: vz, col: p.col, depth: vx + vz + vy * 0.65 });
+        }
+      }
+      voxels.sort((a, b) => a.depth - b.depth);
+
+      ctx.lineWidth = 0.8;
+      ctx.strokeStyle = 'rgba(7, 11, 20, 0.55)';
+      for (const v of voxels) {
+        const p010 = iso(v.x, v.y + 1, v.z);
+        const p110 = iso(v.x + 1, v.y + 1, v.z);
+        const p111 = iso(v.x + 1, v.y + 1, v.z + 1);
+        const p011 = iso(v.x, v.y + 1, v.z + 1);
+        const p001 = iso(v.x, v.y, v.z + 1);
+        const p101 = iso(v.x + 1, v.y, v.z + 1);
+        const p100 = iso(v.x + 1, v.y, v.z);
+
+        ctx.fillStyle = shade(v.col, 1.15);
+        ctx.beginPath();
+        ctx.moveTo(p010[0], p010[1]); ctx.lineTo(p110[0], p110[1]); ctx.lineTo(p111[0], p111[1]); ctx.lineTo(p011[0], p011[1]);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = shade(v.col, 0.88);
+        ctx.beginPath();
+        ctx.moveTo(p001[0], p001[1]); ctx.lineTo(p011[0], p011[1]); ctx.lineTo(p111[0], p111[1]); ctx.lineTo(p101[0], p101[1]);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = shade(v.col, 0.64);
+        ctx.beginPath();
+        ctx.moveTo(p100[0], p100[1]); ctx.lineTo(p110[0], p110[1]); ctx.lineTo(p111[0], p111[1]); ctx.lineTo(p101[0], p101[1]);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+
+      ctx.fillStyle = '#fde068';
+      ctx.font = '700 9px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('2×2 A 5×5 · COLISIÓN MACIZA · RUST WASM', w * 0.5, h - 10);
+      ctx.textAlign = 'start';
+
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+  }
+
   // Iniciar
   initAmbient();
   initThumbParticles();
@@ -1611,4 +1706,5 @@
   initThumbBingoPro();
   initThumbTablero();
   initThumbSextante();
+  initThumbCubo3d();
 })();

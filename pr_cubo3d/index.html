@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Cubo Soma 3D · Puzle de Piezas Macizas (WASM) — Javier Galilea</title>
+  <meta name="description" content="Juego 3D en Rust WebAssembly y WebGL2: genera un cubo configurable de 2×2×2 hasta 5×5×5 (y Cubo Soma clásico), se desmonta en piezas macizas de colores que nunca se atraviesan y el reto es volver a montarlo.">
+  <link rel="canonical" href="https://javiergalilea.es/pr_cubo3d/">
+  <meta name="theme-color" content="#0b101b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Cubo 3D">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="stylesheet" href="cubo3d.css">
+</head>
+<body>
+  <!-- Barra Superior -->
+  <header class="lab-topbar">
+    <div class="topbar-left">
+      <a href="../" class="back-btn" title="Volver a javiergalilea.es">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>javiergalilea.es</span>
+      </a>
+      <div class="lab-title-group">
+        <span class="lab-badge">EXP #20 · PUZLE 3D MACIZO</span>
+        <h1>Cubo Soma 3D</h1>
+      </div>
+    </div>
+
+    <!-- Configuración del cubo -->
+    <div class="puzzle-config-bar">
+      <select id="sizeModeSelect" class="cfg-select" title="Modo y tamaño del cubo">
+        <option value="soma" selected>🧩 Cubo Soma Clásico (3×3×3)</option>
+        <option value="2">🟦 Cubo 2×2×2 (Intro)</option>
+        <option value="3">🟩 Cubo 3×3×3 (Procedural)</option>
+        <option value="4">🟧 Cubo 4×4×4 (Avanzado)</option>
+        <option value="5">🟥 Cubo 5×5×5 (Experto)</option>
+      </select>
+      <select id="complexitySelect" class="cfg-select" title="Complejidad y tamaño de las piezas" disabled>
+        <option value="0">Piezas sencillas</option>
+        <option value="1" selected>Piezas equilibradas</option>
+        <option value="2">Piezas complejas 3D</option>
+      </select>
+      <button type="button" id="newPuzzleBtn" class="btn-gold" title="Generar y desmontar un nuevo cubo">
+        🎲 Nuevo Cubo
+      </button>
+    </div>
+
+    <!-- Telemetría y botones de utilidad -->
+    <div class="topbar-right">
+      <div class="telemetry-pills">
+        <span class="stat-pill" title="Piezas encajadas">
+          <strong id="placedStat">0/7</strong> pzs
+        </span>
+        <span class="stat-pill" title="Movimientos realizados">
+          <strong id="movesStat">0</strong> mov
+        </span>
+        <span class="stat-pill" title="Tiempo transcurrido">
+          <strong id="timerStat">00:00</strong>
+        </span>
+      </div>
+
+      <button type="button" id="muteBtn" class="icon-btn" title="Activar/Silenciar sonidos de madera" aria-label="Sonido">🔊</button>
+      <button type="button" id="installAppBtn" class="install-app-btn" title="Instalar Cubo Soma 3D para jugar sin conexión (PWA)">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span>Instalar</span>
+      </button>
+      <button type="button" id="fullscreenBtn" class="icon-btn" title="Pantalla completa" aria-label="Pantalla completa">
+        <svg id="fsEnterIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+        </svg>
+        <svg id="fsExitIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+          <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ESCENARIO PRINCIPAL: VISOR 3D + BANDEJA LATERAL -->
+  <main class="game-layout">
+    <!-- VISOR 3D WEBGL2 -->
+    <section class="stage-wrap">
+      <canvas id="cuboCanvas" aria-label="Escena 3D interactiva del Cubo Soma"></canvas>
+
+      <!-- Aviso flotante superior -->
+      <div id="statusToast" class="status-toast">
+        🧩 Elige una pieza de la bandeja lateral · Arrastra el fondo para girar la cámara
+      </div>
+
+      <!-- Barra flotante de utilidades de cámara y pista -->
+      <div class="stage-top-tools">
+        <button type="button" id="hintBtn" class="stage-pill-btn" title="Mostrar silueta de la siguiente pieza sin bloquear el cubo (H)">
+          💡 Pista
+        </button>
+        <button type="button" id="replayExplodeBtn" class="stage-pill-btn" title="Ver de nuevo cómo se desmonta el cubo">
+          💥 Desmontar
+        </button>
+        <button type="button" id="resetCameraBtn" class="stage-pill-btn" title="Centrar vista de cámara">
+          🎯 Vista
+        </button>
+        <button type="button" id="helpBtn" class="stage-pill-btn" title="Ver controles de teclado y ratón">
+          ⌨️ Ayuda
+        </button>
+      </div>
+
+      <!-- Control de corte por capas (útil en 4x4x4 y 5x5x5) -->
+      <div class="slice-bar" id="sliceBar" title="Oculta capas superiores para ver el interior del cubo">
+        <span>Capas: <strong id="sliceValLabel">Todas</strong></span>
+        <input type="range" id="sliceSlider" min="1" max="3" step="1" value="3">
+      </div>
+
+      <!-- DOCK INFERIOR DE CONTROLES 3D PARA LA PIEZA EN MANO -->
+      <div class="control-dock" id="controlDock">
+        <div class="dock-section">
+          <span class="dock-label">Deslizar (relativo a cámara)</span>
+          <div class="move-pad">
+            <button type="button" class="ctrl-btn" data-move="left" title="Izquierda (← / A)">←</button>
+            <button type="button" class="ctrl-btn" data-move="forward" title="Adelante (↑ / W)">↑</button>
+            <button type="button" class="ctrl-btn" data-move="back" title="Atrás (↓ / S)">↓</button>
+            <button type="button" class="ctrl-btn" data-move="right" title="Derecha (→ / D)">→</button>
+            <button type="button" class="ctrl-btn accent-cyan" data-move="up" title="Subir 1 capa (E)">⬆</button>
+            <button type="button" class="ctrl-btn accent-cyan" data-move="down" title="Bajar 1 capa (C)">⬇</button>
+            <button type="button" class="ctrl-btn accent-gold" data-move="drop" title="Dejar caer hasta tope macizo (F)">⏬ Tope</button>
+          </div>
+        </div>
+
+        <div class="dock-section">
+          <span class="dock-label">Rotar 90° (sólido)</span>
+          <div class="rot-pad">
+            <button type="button" class="ctrl-btn" data-rot="x" title="Rotar 90° eje X (Q)">↻ X</button>
+            <button type="button" class="ctrl-btn" data-rot="y" title="Rotar 90° eje Y (R)">↻ Y</button>
+            <button type="button" class="ctrl-btn" data-rot="z" title="Rotar 90° eje Z (T)">↻ Z</button>
+          </div>
+        </div>
+
+        <div class="dock-section dock-actions">
+          <span class="dock-label">Pieza activa</span>
+          <div class="act-pad">
+            <button type="button" id="lockPieceBtn" class="ctrl-btn btn-lock" title="Encajar dentro del cubo (Espacio)">✓ Encajar</button>
+            <button type="button" id="returnTrayBtn" class="ctrl-btn" title="Devolver a la bandeja (Esc)">↩ Bandeja</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BANDEJA LATERAL DE PIEZAS -->
+    <aside class="tray-panel">
+      <div class="tray-header">
+        <div>
+          <h2>Bandeja de Piezas</h2>
+          <div class="tray-sub">
+            <span id="voxelProgressText">0 / 27 cubos</span>
+            <button type="button" id="seedPillBtn" class="seed-pill" title="Pulsa para copiar o introducir una semilla compartible">#—</button>
+          </div>
+        </div>
+        <button type="button" id="clearAllBtn" class="text-btn" title="Devolver todas las piezas a la bandeja">↺ Vaciar</button>
+      </div>
+
+      <div class="progress-track">
+        <div id="voxelProgressBar" class="progress-fill" style="width: 0%"></div>
+      </div>
+
+      <div id="trayGrid" class="tray-grid"></div>
+
+      <div class="tray-footer">
+        <span id="wasmBadge" class="wasm-mini">🦀 Rust WASM · cargando...</span>
+        <span class="tray-tip">Clic en una pieza colocada en 3D para moverla o sacarla.</span>
+      </div>
+    </aside>
+  </main>
+
+  <!-- MODAL DE VICTORIA -->
+  <div id="victoryModal" class="app-modal hidden" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+    <div class="app-modal-backdrop" id="victoryBackdrop"></div>
+    <div class="app-modal-card victory-card">
+      <div class="victory-emoji">🏆</div>
+      <span class="guide-kicker">CUBO MACIZO COMPLETADO</span>
+      <h2 id="victoryTitle">¡Enhorabuena!</h2>
+      <p id="victorySummary">Has reconstruido el cubo sin atravesar ninguna pieza.</p>
+      <div class="victory-stats">
+        <div class="v-stat"><small>Tamaño</small><strong id="vicSize">3×3×3</strong></div>
+        <div class="v-stat"><small>Tiempo</small><strong id="vicTime">00:00</strong></div>
+        <div class="v-stat"><small>Movimientos</small><strong id="vicMoves">0</strong></div>
+        <div class="v-stat"><small>Semilla</small><strong id="vicSeed">#0</strong></div>
+      </div>
+      <div class="victory-actions">
+        <button type="button" id="victoryInspectBtn" class="stage-pill-btn">👀 Admirar cubo</button>
+        <button type="button" id="victoryNextBtn" class="btn-gold">🎲 Siguiente Cubo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE AYUDA / CONTROLES -->
+  <div id="helpModal" class="app-modal hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="app-modal-backdrop" id="helpBackdrop"></div>
+    <div class="app-modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="guide-kicker">CONTROLES & REGLAS</span>
+          <h2 id="helpTitle">Cómo jugar al Cubo Soma 3D</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeHelpBtn" aria-label="Cerrar">✕</button>
+      </div>
+      <ul class="help-list">
+        <li><strong>Cámara orbital:</strong> arrastra con el ratón o el dedo sobre el fondo para rotar alrededor del cubo; usa la rueda o pellizco para zoom.</li>
+        <li><strong>Piezas macizas:</strong> elige una pieza de la bandeja lateral. Ni al deslizar ni al girar 90° puede atravesar otra pieza colocada (si choca, hará tope con sonido seco).</li>
+        <li><strong>Sombra de aterrizaje:</strong> las proyecciones de color en el suelo y sobre otras piezas te indican exactamente dónde caerá cada cubo.</li>
+        <li><strong>Teclado rápido:</strong> <code>WASD</code> / <code>Flechas</code> deslizar (relativo a cámara) · <code>E</code>/<code>C</code> subir/bajar · <code>F</code> caer a tope · <code>Q</code>/<code>R</code>/<code>T</code> rotar X/Y/Z · <code>Espacio</code> encajar · <code>Esc</code> devolver a bandeja · <code>H</code> pista.</li>
+        <li><strong>Reposicionar:</strong> haz clic directamente sobre cualquier pieza ya colocada en el 3D para seleccionarla y moverla o devolverla a la bandeja.</li>
+      </ul>
+      <div class="modal-foot">
+        <button type="button" class="btn-gold" id="helpOkBtn">¡A jugar!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE INSTALACIÓN PWA -->
+  <div id="installModal" class="app-modal hidden" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+    <div class="app-modal-backdrop" id="installBackdrop"></div>
+    <div class="app-modal-card">
+      <div class="modal-head">
+        <div class="pwa-title-wrap">
+          <img src="icon-192.png" alt="Icono Cubo 3D" class="pwa-icon-img">
+          <div>
+            <span class="guide-kicker">APLICACIÓN SIN CONEXIÓN · PWA</span>
+            <h2 id="installTitle">Instalar Cubo Soma 3D</h2>
+          </div>
+        </div>
+        <button type="button" class="icon-btn" id="closeInstallBtn" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="modal-lead">Una vez instalada, puedes generar y resolver cubos 3D en Rust WASM <strong>100% sin conexión</strong> desde el icono de tu móvil o PC.</p>
+      <div id="installModalBody" class="pwa-steps"></div>
+      <div class="modal-foot">
+        <span id="pwaCacheStatus" class="cache-badge">⏳ Preparando caché offline...</span>
+        <button type="button" class="btn-gold" id="installOkBtn">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/renderer3d.js"></script>
+  <script src="js/cubo3d.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "id": "/pr_cubo3d/",
+  "name": "Cubo Soma 3D — Puzle de Piezas Macizas",
+  "short_name": "Cubo 3D",
+  "description": "Puzle 3D de piezas macizas de colores con colisión sólida en Rust WebAssembly y WebGL2. Incluye Cubo Soma clásico y generador procedural 2×2×2 a 5×5×5 sin conexión.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b101b",
+  "theme_color": "#0b101b",
+  "categories": ["games", "puzzle"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

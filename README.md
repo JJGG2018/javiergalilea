@@ -152,14 +152,23 @@ javiergalilea/
 │   ├── tablero.css       # Interfaz y estilos del tablero
 │   └── js/               # Módulos: tablero.js, net.js, audio.js, qrcode.js
 │
-└── pr_sextante/          # [Subproyecto 19: Sextante Marino & Navegación Astronómica (PWA + WASM)]
-    ├── index.html        # Calculadora Marcq St. Hilaire, Carta de Trazado y Simulador Óptico
-    ├── sextante.css      # Diseño náutico obsidian/latón, tabla de reducción, pantalla completa y PWA
-    ├── sextante.js       # Carta náutica interactiva, Running Fix, óptica α = 2β y caché offline
+├── pr_sextante/          # [Subproyecto 19: Sextante Marino & Navegación Astronómica (PWA + WASM)]
+│   ├── index.html        # Calculadora Marcq St. Hilaire, Carta de Trazado y Simulador Óptico
+│   ├── sextante.css      # Diseño náutico obsidian/latón, tabla de reducción, pantalla completa y PWA
+│   ├── sextante.js       # Carta náutica interactiva, Running Fix, óptica α = 2β y caché offline
+│   ├── manifest.json     # Manifiesto PWA instalable con iconos propios (180/192/512/maskable)
+│   ├── sw.js             # Service Worker con caché 100% offline para uso en alta mar
+│   ├── engine.wasm       # Motor astronómico f64 no_std en Rust WASM (9.2 KB)
+│   └── engine/           # Crate de Rust autónomo: efemérides J2000, 15 estrellas y mínimos cuadrados
+│
+└── pr_cubo3d/            # [Subproyecto 20: Cubo Soma 3D · Puzle de Piezas Macizas (WebGL2 + WASM + PWA)]
+    ├── index.html        # Escenario 3D, bandeja lateral de piezas, dock de controles y modales
+    ├── cubo3d.css        # Interfaz responsive escritorio/móvil y tema estudio oscuro/latón
+    ├── js/               # Módulos: renderer3d.js (WebGL2 cubos biselados), audio.js, cubo3d.js
     ├── manifest.json     # Manifiesto PWA instalable con iconos propios (180/192/512/maskable)
-    ├── sw.js             # Service Worker con caché 100% offline para uso en alta mar
-    ├── engine.wasm       # Motor astronómico f64 no_std en Rust WASM (9.2 KB)
-    └── engine/           # Crate de Rust autónomo: efemérides J2000, 15 estrellas y mínimos cuadrados
+    ├── sw.js             # Service Worker con caché offline completa
+    ├── engine.wasm       # Motor de generación 3D desmontable y colisiones sólidas en Rust WASM
+    └── engine/           # Crate de Rust autónomo: Cubo Soma clásico y generador 2×2×2 a 5×5×5
 ```
 
 ---

@@ -18,6 +18,7 @@ members = [
   "pr_salvapantallas/engine",
   "pr_bingo/engine",
   "pr_sextante/engine",
+  "pr_cubo3d/engine",
 ]
 resolver = "2"
 
