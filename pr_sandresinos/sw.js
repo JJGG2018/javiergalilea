@@ -1,4 +1,4 @@
-const APP_VERSION = 'v2';
+const APP_VERSION = 'v3';
 const CACHE_NAME = `sandresinos-pwa-${APP_VERSION}`;
 const APP_SHELL = [
   './',
@@ -7,20 +7,8 @@ const APP_SHELL = [
   './sandresinos.js',
   './engine.wasm',
   './manifest.json',
-  './icon-180.png',
   './icon-192.png',
-  './icon-512.png',
-  './icon-maskable-512.png',
   './assets/logo_roseton.png',
-  './assets/cover_bamboo.jpg',
-  './assets/a_peregrina.jpg',
-  './assets/barca.jpg',
-  './assets/cruceria_melon.jpg',
-  './assets/mogor.jpg',
-  './assets/camelia.jpg',
-  './assets/ollomarino.jpg',
-  './assets/paloma_hortensias.jpg',
-  './assets/roseton_granito.jpg'
 ];
 
 self.addEventListener('install', (event) => {

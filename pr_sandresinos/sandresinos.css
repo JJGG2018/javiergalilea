@@ -1663,9 +1663,12 @@ body.home-active .app-footer {
 }
 
 .home-artwork-frame {
+  --art-ratio: 0.8;
+  --frame-max-h: clamp(160px, 54dvh, 470px);
+  --frame-max-w: min(86vw, 460px);
   margin: 0;
-  width: min(80vw, 400px, calc(54dvh * 0.8));
-  aspect-ratio: 4 / 5;
+  width: min(var(--frame-max-w), calc(var(--frame-max-h) * var(--art-ratio)));
+  aspect-ratio: var(--art-ratio);
   position: relative;
   border-radius: 6px;
   overflow: hidden;
@@ -1675,7 +1678,26 @@ body.home-active .app-footer {
     0 24px 60px -18px rgba(28, 25, 42, 0.22),
     0 6px 18px -6px rgba(28, 25, 42, 0.09);
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
-  animation: homeArtReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: homeArtReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.home-artwork-frame.is-landscape {
+  --frame-max-w: min(88vw, 520px);
+}
+
+.home-artwork-frame.is-loading::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    rgba(250, 248, 243, 0.2) 25%,
+    rgba(235, 227, 211, 0.55) 50%,
+    rgba(250, 248, 243, 0.2) 75%
+  );
+  background-size: 200% 100%;
+  animation: homeShimmer 1.3s ease-in-out infinite;
+  pointer-events: none;
 }
 
 .home-artwork-frame img {
@@ -1683,12 +1705,23 @@ body.home-active .app-footer {
   height: 100%;
   display: block;
   object-fit: cover;
-  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0;
+  transition:
+    opacity 0.28s ease,
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-artwork-frame img.is-loaded {
+  opacity: 1;
 }
 
 .home-artwork-frame.is-studio {
   background: #ffffff;
-  padding: clamp(18px, 6%, 32px);
+  padding: 0;
+}
+
+.home-artwork-frame.is-studio.is-studio-pad {
+  padding: clamp(12px, 4.5%, 24px);
 }
 
 .home-artwork-frame.is-studio img {
@@ -1702,7 +1735,7 @@ body.home-active .app-footer {
     0 8px 22px -6px rgba(28, 25, 42, 0.11);
 }
 
-.home-artwork-btn:hover .home-artwork-frame:not(.is-studio) img {
+.home-artwork-btn:hover .home-artwork-frame:not(.is-studio) img.is-loaded {
   transform: scale(1.025);
 }
 
@@ -1761,6 +1794,43 @@ body.home-active .app-footer {
   transform: translateX(4px);
 }
 
+@media (max-height: 500px) {
+  .home-stage {
+    padding: 12px clamp(20px, 5vw, 48px) calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .home-title {
+    font-size: clamp(28px, 6.5dvh, 44px);
+  }
+
+  .home-rule {
+    margin-top: 6px;
+  }
+
+  .home-center {
+    padding: 6px 0;
+  }
+
+  .home-artwork-frame {
+    --frame-max-h: clamp(130px, 52dvh, 300px);
+  }
+
+  .home-enter-btn {
+    min-height: 40px;
+    padding: 6px 16px;
+    font-size: clamp(15px, 3.8dvh, 19px);
+  }
+}
+
+@keyframes homeShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
 @keyframes homeArtReveal {
   from {
     opacity: 0;
@@ -1775,6 +1845,7 @@ body.home-active .app-footer {
 @media (prefers-reduced-motion: reduce) {
   .home-stage,
   .home-artwork-frame,
+  .home-artwork-frame.is-loading::after,
   .home-artwork-frame img,
   .home-enter-label,
   .home-enter-arrow {

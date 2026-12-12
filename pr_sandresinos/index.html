@@ -29,8 +29,9 @@
 
     <div class="home-center">
       <button type="button" class="home-artwork-btn" id="homeArtworkBtn" aria-label="Entrar en Rutas Sandresiños">
-        <figure class="home-artwork-frame" id="homeArtworkFrame">
-          <img id="homeArtworkImg" src="assets/cover_bamboo.jpg" alt="Pieza artesanal de Sandresiños" decoding="async" />
+        <figure class="home-artwork-frame is-loading" id="homeArtworkFrame">
+          <img id="homeArtworkImg" alt="Pieza artesanal de Sandresiños" decoding="async" fetchpriority="high" />
+          <noscript><img src="assets/home/cover_bamboo.webp" alt="Colección artesanal Sandresiños en caja de bambú sobre cantos rodados" class="is-loaded" /></noscript>
         </figure>
       </button>
     </div>
@@ -43,11 +44,123 @@
     </footer>
   </section>
 
+  <script>
+    (function () {
+      var gallery = [
+        { src: 'assets/home/cover_bamboo.webp', alt: 'Colección artesanal Sandresiños en caja de bambú sobre cantos rodados', studio: false, pad: false, ratio: 1.0, pos: '50% 50%' },
+        { src: 'assets/home/paloma_hortensias.webp', alt: 'Pieza artesanal A Pomba entre hortensias gallegas', studio: false, pad: false, ratio: 1.0, pos: '50% 50%' },
+        { src: 'assets/home/roseton_granito.webp', alt: 'Colgante Rosetón en esmalte azul sobre granito gallego', studio: false, pad: false, ratio: 0.72, pos: '50% 60%' },
+        { src: 'assets/home/mogor.webp', alt: 'Pendiente Remuiños de Mogor tejido a mano inspirado en petroglifos gallegos', studio: false, pad: false, ratio: 0.75, pos: '50% 55%' },
+        { src: 'assets/home/a_peregrina.webp', alt: 'Colgante artesanal A Peregrina en porcelana esmaltada verde mar', studio: true, pad: false, ratio: 1.012, pos: '50% 50%' },
+        { src: 'assets/home/barca.webp', alt: 'Colgante artesanal A Barca en porcelana esmaltada', studio: true, pad: false, ratio: 1.0, pos: '50% 50%' },
+        { src: 'assets/home/camelia.webp', alt: 'Pieza artesanal Camelia Atlántica con conchas de las rías', studio: true, pad: false, ratio: 1.0, pos: '50% 50%' },
+        { src: 'assets/home/cruceria_melon.webp', alt: 'Colgante artesanal Crucería de Melón en esmalte ocre', studio: true, pad: false, ratio: 1.0, pos: '50% 50%' },
+        { src: 'assets/home/ollomarino.webp', alt: 'Colgante artesanal Ollomarino en esmalte salvia atlántica', studio: true, pad: false, ratio: 1.0, pos: '50% 50%' },
+        { src: 'assets/home/roseton_lino_marino.webp', alt: 'Colgante Rosetón Atlántico sobre camisa de lino blanco y chal marino', studio: false, pad: false, ratio: 1.34, pos: '50% 45%' },
+        { src: 'assets/home/corona_lino_tierra.webp', alt: 'Collares artesanales de crochet y cerámica esmaltada sobre lino tostado', studio: false, pad: false, ratio: 0.751, pos: '50% 35%' },
+        { src: 'assets/home/roseton_man_oliva.webp', alt: 'Colgantes Rosetón turquesa y A Man en porcelana gallega sobre lino oliva', studio: false, pad: false, ratio: 0.731, pos: '50% 48%' },
+        { src: 'assets/home/collar_indigo_lino.webp', alt: 'Collar largo de crochet con rosetón azul índigo y amuleto A Man', studio: false, pad: false, ratio: 0.751, pos: '50% 48%' },
+        { src: 'assets/home/camelia_pedra_galega.webp', alt: 'Camelia Atlántica y gargantilla artesanal junto a muro de granito gallego', studio: false, pad: false, ratio: 1.0, pos: '50% 30%' },
+        { src: 'assets/home/camelia_terracota.webp', alt: 'Colgantes Camelia Atlántica y Rosetón en composición sobre tejido terracota', studio: false, pad: false, ratio: 0.75, pos: '50% 48%' },
+        { src: 'assets/home/mirandas_nacre_encaje.webp', alt: 'Colgante artesanal de la colección As Mirandas en nácar natural y perla', studio: false, pad: false, ratio: 0.75, pos: '50% 42%' },
+        { src: 'assets/home/crochet_musgo_mar.webp', alt: 'Collar tejido a crochet Musgo y Mar con cuentas marinas en verde atlántico', studio: false, pad: false, ratio: 1.0, pos: '50% 50%' },
+        { src: 'assets/home/mogor_galeria.webp', alt: 'Pendientes Remuiños de Mogor en galería clásica de piedra', studio: false, pad: false, ratio: 1.0, pos: '50% 22%' },
+        { src: 'assets/home/roseton_atlantico.webp', alt: 'Colgante Rosetón Atlántico de nácar, perlas y espirales marinas', studio: true, pad: false, ratio: 1.0, pos: '50% 50%' },
+        { src: 'assets/home/roseton_meira.webp', alt: 'Colgante Rosetón del Monasterio de Meira en esmalte rojo barro', studio: true, pad: false, ratio: 1.0, pos: '50% 50%' },
+        { src: 'assets/home/mirandas_bretema.webp', alt: 'Colgante Brétema de la colección As Mirandas con ostra de la ría y medalla', studio: true, pad: false, ratio: 1.0, pos: '50% 50%' },
+        { src: 'assets/home/mirandas_solpor.webp', alt: 'Colgante Solpor de As Mirandas en concha irisada y perla cultivada', studio: true, pad: false, ratio: 1.0, pos: '50% 50%' },
+        { src: 'assets/home/mirandas_vieirinas.webp', alt: 'Pendientes artesanales Vieiriñas y Ostras de la colección As Mirandas', studio: true, pad: true, ratio: 0.738, pos: '50% 50%' },
+        { src: 'assets/home/estrella_teixido.webp', alt: 'Amuleto artesanal Estrela de Teixido en porcelana verde océano', studio: true, pad: false, ratio: 1.0, pos: '50% 50%' },
+        { src: 'assets/home/pulpo_carballino.webp', alt: 'Pieza artesanal Polbo á Feira en porcelana azul cobalto y celadón', studio: true, pad: false, ratio: 0.982, pos: '50% 50%' },
+        { src: 'assets/home/la_sardina.webp', alt: 'Amuleto tradicional A Sardiña de San Andrés en porcelana esmaltada', studio: true, pad: false, ratio: 0.997, pos: '50% 50%' }
+      ];
+
+      window.__SANDRESINOS_HOME_GALLERY = gallery;
+
+      window.__sandresinosApplyHomeArtwork = function (forcedIndex) {
+        var frame = document.getElementById('homeArtworkFrame');
+        var img = document.getElementById('homeArtworkImg');
+        if (!frame || !img || !gallery.length) return null;
+
+        var idx;
+        if (typeof forcedIndex === 'number' && forcedIndex >= 0 && forcedIndex < gallery.length) {
+          idx = forcedIndex;
+        } else {
+          var recent = [];
+          try {
+            var raw = sessionStorage.getItem('sandresinos_recent_home_idxs');
+            if (raw) {
+              var parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) recent = parsed;
+            }
+          } catch (e) {}
+
+          var pool = [];
+          for (var i = 0; i < gallery.length; i++) {
+            if (recent.indexOf(i) === -1) pool.push(i);
+          }
+          if (!pool.length) {
+            for (var j = 0; j < gallery.length; j++) pool.push(j);
+          }
+          idx = pool[Math.floor(Math.random() * pool.length)];
+
+          try {
+            var nextRecent = recent.concat(idx).slice(-3);
+            sessionStorage.setItem('sandresinos_recent_home_idxs', JSON.stringify(nextRecent));
+          } catch (e) {}
+        }
+
+        var item = gallery[idx];
+        var ratio = item.ratio || 0.8;
+        frame.style.setProperty('--art-ratio', String(ratio));
+        frame.classList.toggle('is-studio', Boolean(item.studio));
+        frame.classList.toggle('is-studio-pad', Boolean(item.studio && item.pad));
+        frame.classList.toggle('is-landscape', ratio > 1.08);
+
+        function markLoaded() {
+          frame.classList.remove('is-loading');
+          img.classList.add('is-loaded');
+        }
+
+        delete img.dataset.fallbackTried;
+        img.onload = markLoaded;
+        img.onerror = function () {
+          if (img.dataset.fallbackTried) {
+            markLoaded();
+            return;
+          }
+          img.dataset.fallbackTried = '1';
+          frame.style.setProperty('--art-ratio', '1');
+          frame.classList.remove('is-studio', 'is-studio-pad', 'is-landscape');
+          img.style.objectPosition = '50% 50%';
+          img.src = 'assets/home/cover_bamboo.webp';
+        };
+
+        var currentSrc = img.getAttribute('src');
+        img.alt = item.alt || 'Pieza artesanal de Sandresiños';
+        img.style.objectPosition = item.pos || '50% 50%';
+
+        if (currentSrc !== item.src) {
+          frame.classList.add('is-loading');
+          img.classList.remove('is-loaded');
+          img.src = item.src;
+        }
+        if (img.complete && img.naturalWidth > 0) {
+          markLoaded();
+        }
+        return item;
+      };
+
+      window.__sandresinosApplyHomeArtwork();
+      window.__sandresinosInitialHomePicked = true;
+    })();
+  </script>
+
   <!-- Cabecera institucional y controles de simulación de maqueta -->
   <header class="topbar" id="appTopbar">
     <div class="topbar-inner">
       <div class="brand-lockup" id="backToHomeBtn" role="button" tabindex="0" title="Volver a la portada">
-        <img src="assets/logo_roseton.png" alt="Emblema Sandresiños" class="brand-roseton" />
+        <img src="assets/logo_roseton.png" alt="Emblema Sandresiños" class="brand-roseton" loading="lazy" decoding="async" />
         <div class="brand-titles">
           <span class="brand-wordmark">sandresiños</span>
           <span class="brand-partner" data-i18n="partnerBadge">Turismo Rías Baixas · Maqueta de propuesta</span>
@@ -108,7 +221,7 @@
     <section class="tab-panel active" id="panelPassport" aria-labelledby="navTabPassport">
       <div class="hero-card">
         <div class="hero-media">
-          <img src="assets/cover_bamboo.jpg" alt="Colección artesanal Sandresiños en caja de bambú" />
+          <img src="assets/cover_bamboo.jpg" alt="Colección artesanal Sandresiños en caja de bambú" loading="lazy" decoding="async" />
         </div>
         <div class="hero-content">
           <div class="hero-kicker" data-i18n="heroKicker">Turismo Rías Baixas × Suances Obradoiro</div>
@@ -276,7 +389,7 @@
 
               <div class="voucher-box" id="generatedVoucherBox" hidden>
                 <div class="voucher-header">
-                  <img src="assets/logo_roseton.png" alt="Sandresiños" />
+                  <img src="assets/logo_roseton.png" alt="Sandresiños" loading="lazy" decoding="async" />
                   <div>
                     <span class="voucher-kicker">Vale oficial de canje</span>
                     <strong id="voucherVariantLabel">A Peregrina · Porcelana</strong>
@@ -406,7 +519,7 @@
     <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="storyModalTitle">
       <button type="button" class="modal-close" id="closeStoryModalBtn" aria-label="Cerrar">×</button>
       <div class="story-modal-media">
-        <img id="storyModalImg" src="assets/a_peregrina.jpg" alt="" />
+        <img id="storyModalImg" alt="" loading="lazy" decoding="async" />
         <span class="story-seal-tag">Sellado · Historia desbloqueada</span>
       </div>
       <div class="story-modal-body">

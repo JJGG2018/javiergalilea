@@ -12,62 +12,19 @@
     height: 540,
   };
 
-  const HOME_GALLERY = [
-    {
-      src: 'assets/cover_bamboo.jpg',
-      alt: 'Colección artesanal Sandresiños en caja de bambú sobre cantos rodados',
-      studio: false,
-      pos: '50% 50%',
-    },
-    {
-      src: 'assets/a_peregrina.jpg',
-      alt: 'Colgante artesanal A Peregrina en porcelana esmaltada',
-      studio: true,
-      pos: '50% 50%',
-    },
-    {
-      src: 'assets/barca.jpg',
-      alt: 'Colgante artesanal La Barca en porcelana esmaltada',
-      studio: true,
-      pos: '50% 50%',
-    },
-    {
-      src: 'assets/camelia.jpg',
-      alt: 'Pieza artesanal Camelia Atlántica de Sandresiños',
-      studio: true,
-      pos: '50% 50%',
-    },
-    {
-      src: 'assets/cruceria_melon.jpg',
-      alt: 'Colgante artesanal Crucería de Melón en porcelana esmaltada',
-      studio: true,
-      pos: '50% 50%',
-    },
-    {
-      src: 'assets/mogor.jpg',
-      alt: 'Pendiente Remuiños de Mogor inspirado en petroglifos gallegos',
-      studio: false,
-      pos: '50% 55%',
-    },
-    {
-      src: 'assets/ollomarino.jpg',
-      alt: 'Colgante artesanal Ollomarino en esmalte verde agua',
-      studio: true,
-      pos: '50% 50%',
-    },
-    {
-      src: 'assets/paloma_hortensias.jpg',
-      alt: 'Pieza artesanal La Paloma entre hortensias gallegas',
-      studio: false,
-      pos: '50% 50%',
-    },
-    {
-      src: 'assets/roseton_granito.jpg',
-      alt: 'Colgante Rosetón sobre granito gallego',
-      studio: false,
-      pos: '50% 55%',
-    },
-  ];
+  const HOME_GALLERY =
+    Array.isArray(window.__SANDRESINOS_HOME_GALLERY) && window.__SANDRESINOS_HOME_GALLERY.length
+      ? window.__SANDRESINOS_HOME_GALLERY
+      : [
+          {
+            src: 'assets/home/cover_bamboo.webp',
+            alt: 'Colección artesanal Sandresiños en caja de bambú sobre cantos rodados',
+            studio: false,
+            pad: false,
+            ratio: 1.0,
+            pos: '50% 50%',
+          },
+        ];
 
   const POIS = [
     {
@@ -610,7 +567,7 @@
       return `
         <button type="button" class="${cls}" data-poi-bit="${poi.bit}">
           <div class="stamp-medallion">
-            <img src="${poi.img}" alt="${poi.name}" loading="lazy" />
+            <img src="${poi.img}" alt="${poi.name}" loading="lazy" decoding="async" />
           </div>
           <div class="stamp-place">${poi.name}</div>
           <div class="stamp-town">${poi.town} · ${poi.pieceRef}</div>
@@ -692,7 +649,7 @@
           poi.category === 'cultural' ? 'Patrimonio' : poi.category === 'nature' ? 'Naturaleza' : 'Hostelería';
         return `
           <article class="poi-card ${stamped ? 'stamped' : ''}">
-            <img src="${poi.img}" alt="${poi.name}" class="poi-thumb" />
+            <img src="${poi.img}" alt="${poi.name}" class="poi-thumb" loading="lazy" decoding="async" />
             <div>
               <div class="poi-meta-row">
                 <span>${poi.id}. ${catLabel} · ${poi.town}</span>
@@ -745,7 +702,7 @@
       const selected = state.selectedVariantId === v.id;
       return `
         <button type="button" class="variant-card ${selected ? 'selected' : ''}" data-variant-id="${v.id}">
-          <img src="${v.img}" alt="${v.name}" />
+          <img src="${v.img}" alt="${v.name}" loading="lazy" decoding="async" />
           <strong>${v.name}</strong>
           <span>${v.glaze}</span>
           <span>Stock oficina: ${st.pickup} · Envío: ${st.shipping}</span>
@@ -1242,33 +1199,21 @@
   let homeTransitionTimer = null;
 
   function pickRandomHomeArtwork(forcedIndex) {
+    if (typeof window.__sandresinosApplyHomeArtwork === 'function') {
+      return window.__sandresinosApplyHomeArtwork(forcedIndex);
+    }
     const frame = document.getElementById('homeArtworkFrame');
     const img = document.getElementById('homeArtworkImg');
     if (!frame || !img || !HOME_GALLERY.length) return null;
-
-    let idx;
-    if (typeof forcedIndex === 'number' && forcedIndex >= 0 && forcedIndex < HOME_GALLERY.length) {
-      idx = forcedIndex;
-    } else {
-      let lastIdx = -1;
-      try {
-        const saved = sessionStorage.getItem('sandresinos_last_home_idx');
-        if (saved !== null) lastIdx = parseInt(saved, 10);
-      } catch {}
-      idx = Math.floor(Math.random() * HOME_GALLERY.length);
-      if (HOME_GALLERY.length > 1 && idx === lastIdx) {
-        idx = (idx + 1 + Math.floor(Math.random() * (HOME_GALLERY.length - 1))) % HOME_GALLERY.length;
-      }
-      try {
-        sessionStorage.setItem('sandresinos_last_home_idx', String(idx));
-      } catch {}
-    }
-
-    const item = HOME_GALLERY[idx];
+    const item = HOME_GALLERY[typeof forcedIndex === 'number' ? forcedIndex : 0];
+    frame.style.setProperty('--art-ratio', String(item.ratio || 1));
     frame.classList.toggle('is-studio', Boolean(item.studio));
+    frame.classList.toggle('is-studio-pad', Boolean(item.studio && item.pad));
+    frame.classList.remove('is-loading');
     img.src = item.src;
     img.alt = item.alt;
     img.style.objectPosition = item.pos || '50% 50%';
+    img.classList.add('is-loaded');
     return item;
   }
 
@@ -1310,7 +1255,9 @@
   }
 
   async function boot() {
-    pickRandomHomeArtwork();
+    if (!window.__sandresinosInitialHomePicked) {
+      pickRandomHomeArtwork();
+    }
     await initWasm();
     wireEvents();
     renderAll();
@@ -1334,7 +1281,14 @@
     }, 1000);
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      const registerSw = () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      };
+      if (document.readyState === 'complete') {
+        registerSw();
+      } else {
+        window.addEventListener('load', registerSw, { once: true });
+      }
     }
   }
 
