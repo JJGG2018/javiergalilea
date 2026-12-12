@@ -19,6 +19,7 @@ members = [
   "pr_bingo/engine",
   "pr_sextante/engine",
   "pr_cubo3d/engine",
+  "pr_sandresinos/engine",
 ]
 resolver = "2"
 

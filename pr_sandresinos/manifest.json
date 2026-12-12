@@ -1,0 +1,33 @@
+{
+  "id": "/pr_sandresinos/",
+  "name": "Sandresiños × Turismo Rías Baixas — Pasaporte Digital",
+  "short_name": "Sandresiños",
+  "description": "Maqueta PWA del Pasaporte Turístico Digital de Turismo Rías Baixas × Sandresiños. Sellado offline, mapa en Rust WebAssembly, historias locales y canje artesanal.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FAF8F3",
+  "theme_color": "#1C192A",
+  "categories": ["travel", "culture", "navigation"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
