@@ -19,11 +19,34 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="sandresinos.css" />
 </head>
-<body>
+<body class="home-active">
+  <!-- Portada minimalista de bienvenida -->
+  <section class="home-stage" id="homeStage" aria-label="Portada Rías Baixas · Rutas Sandresiños">
+    <header class="home-top">
+      <h1 class="home-title">Rías Baixas</h1>
+      <span class="home-rule" aria-hidden="true"></span>
+    </header>
+
+    <div class="home-center">
+      <button type="button" class="home-artwork-btn" id="homeArtworkBtn" aria-label="Entrar en Rutas Sandresiños">
+        <figure class="home-artwork-frame" id="homeArtworkFrame">
+          <img id="homeArtworkImg" src="assets/cover_bamboo.jpg" alt="Pieza artesanal de Sandresiños" decoding="async" />
+        </figure>
+      </button>
+    </div>
+
+    <footer class="home-bottom">
+      <button type="button" class="home-enter-btn" id="homeEnterBtn">
+        <span class="home-enter-label">Rutas Sandresiños</span>
+        <span class="home-enter-arrow" aria-hidden="true">→</span>
+      </button>
+    </footer>
+  </section>
+
   <!-- Cabecera institucional y controles de simulación de maqueta -->
   <header class="topbar" id="appTopbar">
     <div class="topbar-inner">
-      <div class="brand-lockup">
+      <div class="brand-lockup" id="backToHomeBtn" role="button" tabindex="0" title="Volver a la portada">
         <img src="assets/logo_roseton.png" alt="Emblema Sandresiños" class="brand-roseton" />
         <div class="brand-titles">
           <span class="brand-wordmark">sandresiños</span>
@@ -89,7 +112,7 @@
         </div>
         <div class="hero-content">
           <div class="hero-kicker" data-i18n="heroKicker">Turismo Rías Baixas × Suances Obradoiro</div>
-          <h1 class="hero-title" data-i18n="heroTitle">Tu Pasaporte Cultural por las Rías Baixas</h1>
+          <h2 class="hero-title" data-i18n="heroTitle">Tu Pasaporte Cultural por las Rías Baixas</h2>
           <p class="hero-desc" data-i18n="heroDesc">
             Recorre enclaves patrimoniales, miradores atlánticos y locales colaboradores. Reúne 6 sellos para desbloquear tu pieza artesanal de porcelana Sandresiños.
           </p>
