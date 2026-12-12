@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Pasaporte Turístico Digital · Turismo Rías Baixas × Sandresiños</title>
+  <meta name="description" content="Maqueta interactiva de propuesta del Pasaporte Turístico Digital de Turismo Rías Baixas × Sandresiños." />
+  <meta name="theme-color" content="#1C192A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Sandresiños" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="sandresinos.css" />
+</head>
+<body>
+  <!-- Cabecera institucional y controles de simulación de maqueta -->
+  <header class="topbar" id="appTopbar">
+    <div class="topbar-inner">
+      <div class="brand-lockup">
+        <img src="assets/logo_roseton.png" alt="Emblema Sandresiños" class="brand-roseton" />
+        <div class="brand-titles">
+          <span class="brand-wordmark">sandresiños</span>
+          <span class="brand-partner" data-i18n="partnerBadge">Turismo Rías Baixas · Maqueta de propuesta</span>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <button type="button" id="toggleGpsModeBtn" class="ctrl-chip" title="Alternar entre posición simulada para pruebas y GPS real del dispositivo">
+          <span class="chip-dot" id="gpsModeDot"></span>
+          <span id="gpsModeLabel">Modo Demo</span>
+        </button>
+
+        <button type="button" id="toggleOfflineBtn" class="ctrl-chip" title="Simular visita en mirador o parroquia sin cobertura móvil">
+          <span class="chip-dot online" id="offlineDot"></span>
+          <span id="offlineLabel">En línea</span>
+        </button>
+
+        <div class="lang-switch" role="group" aria-label="Idioma">
+          <button type="button" class="lang-btn active" data-lang="es">ES</button>
+          <button type="button" class="lang-btn" data-lang="gl">GL</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="pt">PT</button>
+        </div>
+
+        <button type="button" id="installPwaBtn" class="ctrl-chip install-btn" hidden>
+          Instalar app
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegación principal (escritorio y tablet) -->
+    <nav class="main-nav" aria-label="Secciones de la aplicación">
+      <button type="button" class="nav-tab active" data-tab="passport" id="navTabPassport">
+        <span data-i18n="tabPassport">Pasaporte</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="map" id="navTabMap">
+        <span data-i18n="tabMap">Mapa y Lugares</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="reward" id="navTabReward">
+        <span data-i18n="tabReward">Mi Sandresiño</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="staff" id="navTabStaff">
+        <span data-i18n="tabStaff">Oficina y Local</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Aviso de cola offline pendiente de sincronizar -->
+  <div class="offline-banner" id="offlineQueueBanner" hidden>
+    <div class="offline-banner-inner">
+      <span id="offlineQueueText">Tienes sellos guardados en el dispositivo pendientes de sincronizar.</span>
+      <button type="button" id="syncQueueBtn" class="btn btn-sm btn-gold">Sincronizar ahora</button>
+    </div>
+  </div>
+
+  <main class="app-shell">
+    <!-- ==================== PESTAÑA 1: PASAPORTE ==================== -->
+    <section class="tab-panel active" id="panelPassport" aria-labelledby="navTabPassport">
+      <div class="hero-card">
+        <div class="hero-media">
+          <img src="assets/cover_bamboo.jpg" alt="Colección artesanal Sandresiños en caja de bambú" />
+        </div>
+        <div class="hero-content">
+          <div class="hero-kicker" data-i18n="heroKicker">Turismo Rías Baixas × Suances Obradoiro</div>
+          <h1 class="hero-title" data-i18n="heroTitle">Tu Pasaporte Cultural por las Rías Baixas</h1>
+          <p class="hero-desc" data-i18n="heroDesc">
+            Recorre enclaves patrimoniales, miradores atlánticos y locales colaboradores. Reúne 6 sellos para desbloquear tu pieza artesanal de porcelana Sandresiños.
+          </p>
+
+          <div class="progress-panel">
+            <div class="progress-top">
+              <span class="progress-label" id="passportProgressText">Has reunido 2 de 6 sellos necesarios</span>
+              <span class="progress-badge" id="passportStatusBadge">En ruta</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="2" id="passportProgressBarWrap">
+              <div class="progress-fill" id="passportProgressFill" style="width: 33%;"></div>
+            </div>
+            <div class="progress-actions">
+              <div class="mode-switch" role="group" aria-label="Modalidad de recorrido">
+                <button type="button" class="mode-btn active" data-mode="free" id="modeFreeBtn" data-i18n="modeFree">Pasaporte libre (6 sellos)</button>
+                <button type="button" class="mode-btn" data-mode="routes" id="modeRoutesBtn" data-i18n="modeRoutes">Rutas sugeridas</button>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="quickGoMapBtn" data-i18n="explorePlaces">Explorar puntos cercanos</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vista de rutas sugeridas (visible cuando mode = routes) -->
+      <div class="routes-strip" id="routesStrip" hidden></div>
+
+      <!-- Cuadrícula de sellos del pasaporte -->
+      <div class="section-head">
+        <div>
+          <h2 class="section-heading" data-i18n="stampsHeading">Credencial de sellos cerámicos</h2>
+          <p class="section-sub" data-i18n="stampsSub">Pulsa en un sello completado para leer su historia o en uno pendiente para acreditar tu visita.</p>
+        </div>
+        <button type="button" class="btn btn-subtle btn-sm" id="resetDemoBtn">Reiniciar prueba</button>
+      </div>
+
+      <div class="stamps-grid" id="stampsGrid"></div>
+    </section>
+
+    <!-- ==================== PESTAÑA 2: MAPA Y LUGARES ==================== -->
+    <section class="tab-panel" id="panelMap" aria-labelledby="navTabMap">
+      <div class="section-head">
+        <div>
+          <h2 class="section-heading" data-i18n="mapHeading">Mapa interactivo y puntos de interés</h2>
+          <p class="section-sub" id="mapPositionInfo">Distancias calculadas desde tu posición actual de prueba.</p>
+        </div>
+        <div class="filter-pills" id="categoryFilters">
+          <button type="button" class="filter-pill active" data-cat="all" data-i18n="filterAll">Todos (8)</button>
+          <button type="button" class="filter-pill" data-cat="cultural" data-i18n="filterCultural">Patrimonio</button>
+          <button type="button" class="filter-pill" data-cat="nature" data-i18n="filterNature">Naturaleza</button>
+          <button type="button" class="filter-pill" data-cat="hospitality" data-i18n="filterHospitality">Hostelería</button>
+        </div>
+      </div>
+
+      <div class="map-layout">
+        <!-- Mapa vectorial proyectado desde Rust WASM -->
+        <div class="map-card">
+          <div class="map-header">
+            <span class="map-title">Rías Baixas · Pontevedra</span>
+            <span class="map-coords" id="userCoordsLabel">42.4310° N, 8.6455° O</span>
+          </div>
+          <div class="svg-map-wrap">
+            <svg id="riasMapSvg" viewBox="0 0 640 540" role="img" aria-label="Mapa de puntos turísticos en las Rías Baixas">
+              <!-- Fondo mar atlántico -->
+              <rect x="0" y="0" width="640" height="540" fill="#EDF3F6" />
+              <!-- Masa terrestre fiel a O Salnés, Ría de Pontevedra, O Morrazo y Ría de Vigo -->
+              <path d="M 235 0 L 640 0 L 640 540 L 210 540 L 245 495 L 312 460 L 385 432 L 460 392 L 495 362 L 448 370 L 352 400 L 238 430 L 160 458 L 122 454 L 128 418 L 178 362 L 172 325 L 154 295 L 222 292 L 315 262 L 382 232 L 445 202 L 420 186 L 348 188 L 245 178 L 176 164 L 116 142 L 122 108 L 178 96 L 212 76 L 256 44 L 242 0 Z" fill="#FAF8F3" stroke="#D7D0C0" stroke-width="2" />
+              <!-- Illa de Arousa -->
+              <path d="M 134 46 C 148 36 162 48 158 64 C 152 76 130 74 128 58 Z" fill="#FAF8F3" stroke="#D7D0C0" stroke-width="1.5" />
+              <!-- Illa de Ons -->
+              <path d="M 78 218 C 88 212 94 238 84 254 C 73 258 69 232 78 218 Z" fill="#FAF8F3" stroke="#D7D0C0" stroke-width="1.5" />
+              <!-- Illas Cíes -->
+              <path d="M 48 422 C 57 417 62 444 55 462 C 45 464 42 438 48 422 Z" fill="#FAF8F3" stroke="#D7D0C0" stroke-width="1.5" />
+              <path d="M 52 472 C 59 469 62 486 55 494 C 48 494 47 479 52 472 Z" fill="#FAF8F3" stroke="#D7D0C0" stroke-width="1.5" />
+              <!-- Etiquetas discretas de las rías -->
+              <text x="56" y="42" class="map-sea-label">Ría de Arousa</text>
+              <text x="155" y="232" class="map-sea-label">Ría de Pontevedra</text>
+              <text x="208" y="468" class="map-sea-label">Ría de Vigo</text>
+              <!-- Capa de rutas y pines generados dinámicamente -->
+              <g id="mapUserPinLayer"></g>
+              <g id="mapPinsLayer"></g>
+            </svg>
+          </div>
+          <div class="map-legend">
+            <span><i class="dot-legend pending"></i> Pendiente</span>
+            <span><i class="dot-legend stamped"></i> Sellado</span>
+            <span><i class="dot-legend user"></i> Tu ubicación</span>
+          </div>
+        </div>
+
+        <!-- Lista de POIs ordenada por distancia -->
+        <div class="poi-list-wrap">
+          <div class="poi-list" id="poiList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA 3: MI SANDRESIÑO ==================== -->
+    <section class="tab-panel" id="panelReward" aria-labelledby="navTabReward">
+      <div class="section-head">
+        <div>
+          <h2 class="section-heading" data-i18n="rewardHeading">Solicita tu Sandresiño de las Rías Baixas</h2>
+          <p class="section-sub" data-i18n="rewardSub">Cuando alcances 6 sellos podrás elegir tu pieza artesanal y modalidad de entrega.</p>
+        </div>
+      </div>
+
+      <!-- Estado bloqueado si aún faltan sellos -->
+      <div class="reward-locked" id="rewardLockedCard">
+        <div class="locked-info">
+          <span class="eyebrow">Progreso del reto</span>
+          <h3 id="lockedTitle">Aún te faltan 4 sellos para desbloquear tu pieza</h3>
+          <p>Puedes recorrer los puntos en el mapa o usar el botón de demostración para probar ahora mismo cómo sería la solicitud final.</p>
+          <div class="locked-actions">
+            <button type="button" class="btn btn-primary" id="demoCompleteBtn">Completar 6 sellos de prueba</button>
+            <button type="button" class="btn btn-outline" id="lockedGoMapBtn">Ir al mapa</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Flujo desbloqueado -->
+      <div class="reward-unlocked" id="rewardUnlockedWrap" hidden>
+        <div class="reward-grid">
+          <!-- Columna izquierda: Verificación + Selección de pieza -->
+          <div class="card-surface">
+            <div class="step-tag">Paso 1 · Confirmación ligera</div>
+            <h3 class="card-title">Vincula tu correo electrónico</h3>
+            <p class="card-muted">Solo pedimos tu email para emitir el justificante y evitar duplicados (sin contraseñas).</p>
+            <div class="inline-form">
+              <input type="email" id="claimEmailInput" class="input" placeholder="tu.correo@ejemplo.es" value="visitante@riasbaixas.gal" />
+              <button type="button" class="btn btn-outline btn-sm" id="verifyEmailBtn">Verificar código</button>
+            </div>
+            <div class="verify-status" id="emailVerifiedMsg">Correo verificado para la prueba (código 482910)</div>
+
+            <hr class="divider" />
+
+            <div class="step-tag">Paso 2 · Elige tu pieza artesanal</div>
+            <h3 class="card-title">Selección de campaña Sandresiños</h3>
+            <div class="variants-grid" id="variantsGrid"></div>
+          </div>
+
+          <!-- Columna derecha: Entrega presencial o envío -->
+          <div class="card-surface">
+            <div class="step-tag">Paso 3 · Modalidad de entrega</div>
+            <h3 class="card-title">¿Cómo quieres recibir tu Sandresiño?</h3>
+
+            <div class="delivery-tabs" role="tablist">
+              <button type="button" class="delivery-tab active" data-delivery="pickup" id="tabDeliveryPickup">
+                Recoger en Pontevedra
+              </button>
+              <button type="button" class="delivery-tab" data-delivery="shipping" id="tabDeliveryShipping">
+                Envío a domicilio
+              </button>
+            </div>
+
+            <!-- Recogida presencial -->
+            <div id="deliveryPickupPane">
+              <div class="office-card">
+                <strong>Oficina de Turismo Rías Baixas · Palacete das Mendoza</strong>
+                <span>Av. Santa María s/n, Pontevedra · Lunes a domingo, 10:00 – 19:30</span>
+              </div>
+              <button type="button" class="btn btn-gold btn-full" id="generateVoucherBtn">Generar vale QR de recogida</button>
+
+              <div class="voucher-box" id="generatedVoucherBox" hidden>
+                <div class="voucher-header">
+                  <img src="assets/logo_roseton.png" alt="Sandresiños" />
+                  <div>
+                    <span class="voucher-kicker">Vale oficial de canje</span>
+                    <strong id="voucherVariantLabel">A Peregrina · Porcelana</strong>
+                  </div>
+                  <span class="voucher-status-pill" id="voucherStatusBadge">Válido</span>
+                </div>
+                <div class="voucher-qr-wrap">
+                  <div id="voucherQrSvg"></div>
+                  <div class="voucher-code-text" id="voucherCodeDisplay">RB-2026-0000</div>
+                </div>
+                <p class="voucher-note">Muestra este código en la Oficina de Pontevedra. Puedes probar su escaneo y entrega en la pestaña <strong>Oficina y Local</strong>.</p>
+              </div>
+            </div>
+
+            <!-- Envío postal -->
+            <form id="deliveryShippingPane" hidden>
+              <div class="form-grid">
+                <label class="field full">
+                  <span>Nombre completo</span>
+                  <input type="text" class="input" id="shipName" required placeholder="Nombre y apellidos" value="María Fernández López" />
+                </label>
+                <label class="field full">
+                  <span>Dirección postal</span>
+                  <input type="text" class="input" id="shipAddress" required placeholder="Calle, número, piso" value="Rúa da Peregrina 18, 2º" />
+                </label>
+                <label class="field">
+                  <span>Código postal</span>
+                  <input type="text" class="input" id="shipZip" required value="36001" />
+                </label>
+                <label class="field">
+                  <span>Localidad / Provincia</span>
+                  <input type="text" class="input" id="shipCity" required value="Pontevedra" />
+                </label>
+              </div>
+              <label class="checkbox-row">
+                <input type="checkbox" id="shipGdpr" checked required />
+                <span>Acepto el tratamiento de mis datos únicamente para gestionar el envío del Sandresiño.</span>
+              </label>
+              <button type="submit" class="btn btn-gold btn-full">Solicitar envío a domicilio</button>
+              <div class="shipping-confirm" id="shippingConfirmBox" hidden></div>
+            </form>
+
+            <div class="sandresinos-bridge">
+              <span>¿Quieres conocer todas las colecciones artesanales?</span>
+              <a href="https://www.sandresinos.com/" target="_blank" rel="noopener noreferrer">Visitar sandresinos.com ↗</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA 4: OFICINA Y LOCAL ==================== -->
+    <section class="tab-panel" id="panelStaff" aria-labelledby="navTabStaff">
+      <div class="section-head">
+        <div>
+          <h2 class="section-heading" data-i18n="staffHeading">Vista de Oficina de Pontevedra y Locales Colaboradores</h2>
+          <p class="section-sub">Simulación de las herramientas de gestión para el personal turístico, hostelería y control artesanal.</p>
+        </div>
+      </div>
+
+      <div class="staff-grid">
+        <!-- Validador de Oficina en Pontevedra -->
+        <div class="card-surface">
+          <div class="step-tag">Oficina de Turismo · Pontevedra</div>
+          <h3 class="card-title">Validador de vales QR</h3>
+          <p class="card-muted">Introduce o carga el código generado en «Mi Sandresiño» para comprobar la firma en Rust WebAssembly y marcar la pieza como entregada.</p>
+
+          <div class="inline-form">
+            <input type="text" id="staffVoucherInput" class="input mono" placeholder="RB-2026-..." />
+            <button type="button" class="btn btn-outline btn-sm" id="loadLastVoucherBtn">Cargar último vale</button>
+          </div>
+          <div class="staff-actions">
+            <button type="button" class="btn btn-primary" id="verifyVoucherBtn">Comprobar vale</button>
+            <button type="button" class="btn btn-gold" id="deliverVoucherBtn" disabled>Confirmar entrega</button>
+          </div>
+
+          <div class="staff-result" id="staffVerifyResult">
+            Esperando lectura de vale de recogida.
+          </div>
+        </div>
+
+        <!-- Modo Mostrador Hostelería -->
+        <div class="card-surface">
+          <div class="step-tag">Hostelería y Bodegas Colaboradoras</div>
+          <h3 class="card-title">Modo Mostrador · Código QR Dinámico</h3>
+          <p class="card-muted">Para evitar capturas compartidas por WhatsApp, el local muestra un código que rota cada 30 segundos.</p>
+
+          <div class="counter-selector">
+            <label for="counterPoiSelect">Establecimiento:</label>
+            <select id="counterPoiSelect" class="input">
+              <option value="7">Adega Val do Salnés (Cambados)</option>
+              <option value="8">Taberna Praza da Leña (Pontevedra)</option>
+            </select>
+          </div>
+
+          <div class="totp-box">
+            <div id="totpQrSvg"></div>
+            <div class="totp-meta">
+              <span class="totp-label">Código activo del local</span>
+              <strong class="totp-code" id="totpCodeDisplay">----</strong>
+              <span class="totp-timer" id="totpTimerLabel">Se renueva en 30 s</span>
+              <span class="totp-hint">Pruébalo sellando el punto 7 u 8 en «Mapa y Lugares».</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Control de Stock Artesanal -->
+        <div class="card-surface staff-full">
+          <div class="step-tag">Producción Artesanal · Suances Obradoiro</div>
+          <h3 class="card-title">Inventario en tiempo real (Oficina Pontevedra vs. Cupo Envíos)</h3>
+          <div class="stock-list" id="staffStockList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Navegación inferior fija en móvil -->
+  <nav class="mobile-bottom-nav" aria-label="Navegación móvil">
+    <button type="button" class="mob-tab active" data-tab="passport">Pasaporte</button>
+    <button type="button" class="mob-tab" data-tab="map">Mapa</button>
+    <button type="button" class="mob-tab" data-tab="reward">Sandresiño</button>
+    <button type="button" class="mob-tab" data-tab="staff">Oficina</button>
+  </nav>
+
+  <!-- ==================== MODAL TARJETA DE HISTORIA ==================== -->
+  <div class="modal-backdrop" id="storyModal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="storyModalTitle">
+      <button type="button" class="modal-close" id="closeStoryModalBtn" aria-label="Cerrar">×</button>
+      <div class="story-modal-media">
+        <img id="storyModalImg" src="assets/a_peregrina.jpg" alt="" />
+        <span class="story-seal-tag">Sellado · Historia desbloqueada</span>
+      </div>
+      <div class="story-modal-body">
+        <div class="eyebrow" id="storyModalCategory">Patrimonio</div>
+        <h3 class="story-modal-title" id="storyModalTitle">Título del lugar</h3>
+        <p class="story-modal-text" id="storyModalText"></p>
+        <div class="postcard-box">
+          <strong>Postal recuerdo · Turismo Rías Baixas × Sandresiños</strong>
+          <span id="postcardSummaryText">Has acreditado tu visita y desbloqueado esta historia.</span>
+          <button type="button" class="btn btn-outline btn-sm" id="copyPostcardBtn">Copiar recuerdo para compartir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL ACREDITACIÓN DE VISITA ==================== -->
+  <div class="modal-backdrop" id="checkinModal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="checkinModalTitle">
+      <button type="button" class="modal-close" id="closeCheckinModalBtn" aria-label="Cerrar">×</button>
+      <div class="checkin-modal-body">
+        <div class="eyebrow" id="checkinMethodLabel">Acreditación de visita</div>
+        <h3 class="story-modal-title" id="checkinModalTitle">Nombre del punto</h3>
+        <p class="card-muted" id="checkinDistanceLine">Calculando distancia...</p>
+
+        <!-- Bloque para exteriores / geovalla -->
+        <div id="checkinGpsPane">
+          <div class="geofence-status" id="geofenceStatusBox"></div>
+          <div class="checkin-demo-bar" id="checkinDemoArriveWrap">
+            <button type="button" class="btn btn-outline btn-sm" id="simulateArriveBtn">Simular llegada física al punto</button>
+          </div>
+          <label class="photo-opt">
+            <span>Fotografía recuerdo opcional (cámara directa):</span>
+            <input type="file" id="checkinPhotoInput" accept="image/*" capture="environment" />
+          </label>
+        </div>
+
+        <!-- Bloque para establecimiento / QR dinámico -->
+        <div id="checkinVenuePane" hidden>
+          <p class="card-muted">Introduce el código de 4 dígitos mostrado en la pantalla del mostrador (visible en «Oficina y Local») o simula el escaneo del cartel QR.</p>
+          <div class="inline-form">
+            <input type="text" id="venueCodeInput" class="input mono" maxlength="4" placeholder="Código 4 dígitos" />
+            <button type="button" class="btn btn-outline btn-sm" id="simulateQrScanBtn">Simular lectura QR</button>
+          </div>
+        </div>
+
+        <div class="checkin-feedback" id="checkinFeedback" hidden></div>
+
+        <div class="modal-footer-actions">
+          <a href="#" target="_blank" rel="noopener noreferrer" id="checkinDirectionsLink" class="btn btn-subtle">Cómo llegar ↗</a>
+          <button type="button" class="btn btn-gold" id="confirmCheckinBtn">Confirmar sello</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    <span>Propuesta conceptual · Turismo Rías Baixas × <a href="https://www.sandresinos.com/" target="_blank" rel="noopener noreferrer">sandresinos.com</a> (Suances Obradoiro)</span>
+    <span id="wasmFooterStat">Motor geográfico y antifraude en Rust WebAssembly</span>
+  </footer>
+
+  <script src="sandresinos.js"></script>
+</body>
+</html>
