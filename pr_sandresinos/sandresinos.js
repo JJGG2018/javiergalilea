@@ -12,6 +12,63 @@
     height: 540,
   };
 
+  const HOME_GALLERY = [
+    {
+      src: 'assets/cover_bamboo.jpg',
+      alt: 'Colección artesanal Sandresiños en caja de bambú sobre cantos rodados',
+      studio: false,
+      pos: '50% 50%',
+    },
+    {
+      src: 'assets/a_peregrina.jpg',
+      alt: 'Colgante artesanal A Peregrina en porcelana esmaltada',
+      studio: true,
+      pos: '50% 50%',
+    },
+    {
+      src: 'assets/barca.jpg',
+      alt: 'Colgante artesanal La Barca en porcelana esmaltada',
+      studio: true,
+      pos: '50% 50%',
+    },
+    {
+      src: 'assets/camelia.jpg',
+      alt: 'Pieza artesanal Camelia Atlántica de Sandresiños',
+      studio: true,
+      pos: '50% 50%',
+    },
+    {
+      src: 'assets/cruceria_melon.jpg',
+      alt: 'Colgante artesanal Crucería de Melón en porcelana esmaltada',
+      studio: true,
+      pos: '50% 50%',
+    },
+    {
+      src: 'assets/mogor.jpg',
+      alt: 'Pendiente Remuiños de Mogor inspirado en petroglifos gallegos',
+      studio: false,
+      pos: '50% 55%',
+    },
+    {
+      src: 'assets/ollomarino.jpg',
+      alt: 'Colgante artesanal Ollomarino en esmalte verde agua',
+      studio: true,
+      pos: '50% 50%',
+    },
+    {
+      src: 'assets/paloma_hortensias.jpg',
+      alt: 'Pieza artesanal La Paloma entre hortensias gallegas',
+      studio: false,
+      pos: '50% 50%',
+    },
+    {
+      src: 'assets/roseton_granito.jpg',
+      alt: 'Colgante Rosetón sobre granito gallego',
+      studio: false,
+      pos: '50% 55%',
+    },
+  ];
+
   const POIS = [
     {
       bit: 0,
@@ -1159,9 +1216,101 @@
       deferredInstallPrompt = null;
       document.getElementById('installPwaBtn').hidden = true;
     });
+
+    // Portada minimalista (Home)
+    const homeEnterBtn = document.getElementById('homeEnterBtn');
+    const homeArtworkBtn = document.getElementById('homeArtworkBtn');
+    const backToHomeBtn = document.getElementById('backToHomeBtn');
+
+    if (homeEnterBtn) {
+      homeEnterBtn.addEventListener('click', enterAppFromHome);
+    }
+    if (homeArtworkBtn) {
+      homeArtworkBtn.addEventListener('click', enterAppFromHome);
+    }
+    if (backToHomeBtn) {
+      backToHomeBtn.addEventListener('click', openHomeStage);
+      backToHomeBtn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openHomeStage();
+        }
+      });
+    }
+  }
+
+  let homeTransitionTimer = null;
+
+  function pickRandomHomeArtwork(forcedIndex) {
+    const frame = document.getElementById('homeArtworkFrame');
+    const img = document.getElementById('homeArtworkImg');
+    if (!frame || !img || !HOME_GALLERY.length) return null;
+
+    let idx;
+    if (typeof forcedIndex === 'number' && forcedIndex >= 0 && forcedIndex < HOME_GALLERY.length) {
+      idx = forcedIndex;
+    } else {
+      let lastIdx = -1;
+      try {
+        const saved = sessionStorage.getItem('sandresinos_last_home_idx');
+        if (saved !== null) lastIdx = parseInt(saved, 10);
+      } catch {}
+      idx = Math.floor(Math.random() * HOME_GALLERY.length);
+      if (HOME_GALLERY.length > 1 && idx === lastIdx) {
+        idx = (idx + 1 + Math.floor(Math.random() * (HOME_GALLERY.length - 1))) % HOME_GALLERY.length;
+      }
+      try {
+        sessionStorage.setItem('sandresinos_last_home_idx', String(idx));
+      } catch {}
+    }
+
+    const item = HOME_GALLERY[idx];
+    frame.classList.toggle('is-studio', Boolean(item.studio));
+    img.src = item.src;
+    img.alt = item.alt;
+    img.style.objectPosition = item.pos || '50% 50%';
+    return item;
+  }
+
+  function enterAppFromHome() {
+    const stage = document.getElementById('homeStage');
+    if (!stage || stage.hidden) return;
+    if (homeTransitionTimer) {
+      clearTimeout(homeTransitionTimer);
+      homeTransitionTimer = null;
+    }
+    document.body.classList.remove('home-active');
+    stage.classList.add('is-leaving');
+    const reducedMotion =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      stage.hidden = true;
+      stage.classList.remove('is-leaving');
+      return;
+    }
+    homeTransitionTimer = setTimeout(() => {
+      stage.hidden = true;
+      stage.classList.remove('is-leaving');
+      homeTransitionTimer = null;
+    }, 280);
+  }
+
+  function openHomeStage() {
+    const stage = document.getElementById('homeStage');
+    if (!stage) return;
+    if (homeTransitionTimer) {
+      clearTimeout(homeTransitionTimer);
+      homeTransitionTimer = null;
+    }
+    pickRandomHomeArtwork();
+    stage.classList.remove('is-leaving');
+    stage.hidden = false;
+    document.body.classList.add('home-active');
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
   async function boot() {
+    pickRandomHomeArtwork();
     await initWasm();
     wireEvents();
     renderAll();
@@ -1171,6 +1320,10 @@
       wasm,
       getState: () => state,
       pois: POIS,
+      homeGallery: HOME_GALLERY,
+      pickRandomHomeArtwork,
+      openHomeStage,
+      enterAppFromHome,
     };
 
     // Refresco del contador TOTP cada segundo cuando la pestaña Oficina está visible
